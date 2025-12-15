@@ -18,6 +18,7 @@
 - [Configuração](#-configuração)
 - [Arquitetura](#-arquitetura)
 - [Semantic Kernel](#-semantic-kernel)
+- [Agent Framework](#-agent-framework)
 - [Observabilidade](#-observabilidade--monitoramento)
 - [Segurança](#-segurança)
 - [Cache Inteligente](#-cache-inteligente)
@@ -441,6 +442,130 @@ src/AI.Core/
         extract.yaml
     Search/
       WebSearchPlugin.cs
+```
+
+---
+
+## 🤖 Agent Framework
+
+O **[Microsoft Agent Framework](https://github.com/microsoft/agent-framework)** é o framework oficial da Microsoft para construir, orquestrar e implantar agentes de IA e fluxos de trabalho multi-agente, com suporte completo para **.NET** e **Python**.
+
+### Por que Agent Framework?
+
+| Vantagem | Descrição |
+|----------|----------|
+| **Multi-agente** | Orquestração de múltiplos agentes trabalhando em conjunto |
+| **Graph-based Workflows** | Fluxos baseados em grafos com streaming e checkpoints |
+| **Human-in-the-loop** | Suporte para intervenção humana no fluxo dos agentes |
+| **Observabilidade** | Integração nativa com OpenTelemetry para tracing |
+| **Multi-linguagem** | APIs consistentes para Python e C#/.NET |
+| **Migração Facilitada** | Guias de migração do Semantic Kernel e AutoGen |
+
+### Instalação
+
+```bash
+# .NET
+dotnet add package Microsoft.Agents.AI --prerelease
+```
+
+### Exemplo: Agente Básico
+
+```csharp
+// dotnet add package Microsoft.Agents.AI.OpenAI --prerelease
+using OpenAI;
+
+// Criar agente com OpenAI
+var agent = new OpenAIClient("sua-api-key")
+    .GetOpenAIResponseClient("gpt-4o-mini")
+    .CreateAIAgent(
+        name: "HaikuBot", 
+        instructions: "Você é um assistente criativo que escreve lindamente.");
+
+Console.WriteLine(await agent.RunAsync("Escreva um haiku sobre inteligência artificial."));
+```
+
+### Exemplo: Agente com Azure OpenAI
+
+```csharp
+// dotnet add package Microsoft.Agents.AI.OpenAI --prerelease
+// dotnet add package Azure.Identity
+using System;
+using OpenAI;
+using Azure.Identity;
+
+// Autenticação via Azure CLI (use `az login`)
+var agent = new OpenAIClient(
+    new BearerTokenPolicy(
+        new AzureCliCredential(), 
+        "https://ai.azure.com/.default"),
+    new OpenAIClientOptions()
+    {
+        Endpoint = new Uri("https://seu-recurso.openai.azure.com/openai/v1")
+    })
+    .GetOpenAIResponseClient("gpt-4o-mini")
+    .CreateAIAgent(
+        name: "AssistenteIA", 
+        instructions: "Você é um assistente inteligente e prestativo.");
+
+Console.WriteLine(await agent.RunAsync("Qual é a capital do Brasil?"));
+```
+
+### Recursos e Funcionalidades
+
+| Recurso | Descrição |
+|---------|----------|
+| **Agents** | Criação de agentes simples e avançados com ferramentas |
+| **Workflows** | Orquestração de agentes em fluxos complexos |
+| **Middleware** | Sistema flexível de middleware para pipelines |
+| **DevUI** | Interface de desenvolvedor para teste e debug |
+| **Labs** | Pacotes experimentais (benchmarking, RL) |
+
+### Relação com Semantic Kernel
+
+> ⚠️ **O Agent Framework não substitui o Semantic Kernel** — ele é uma **evolução e unificação**.
+
+O Agent Framework combina:
+- **Semantic Kernel**: Conectores maduros, recursos enterprise-grade e robustez para produção
+- **AutoGen**: Padrões de orquestração multi-agente inovadores
+
+| Aspecto | Semantic Kernel | Agent Framework |
+|---------|-----------------|-----------------|
+| **Foco** | Orquestração de IA com LLMs | Orquestração de **agentes multi-agente** |
+| **Status** | ✅ Continua suportado | 🚀 Foco principal da Microsoft |
+| **Use Case** | Plugins, RAG, prompts | Workflows complexos, múltiplos agentes |
+| **Migração** | - | [Guia oficial](https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-semantic-kernel) |
+
+**Recomendação:**
+- **Projetos novos**: Considere iniciar com Agent Framework
+- **Projetos existentes com SK**: Continuam funcionando; migre quando necessário
+- **Projetos simples**: Semantic Kernel ainda é excelente para chat e RAG básico
+
+### Documentação Oficial
+
+- [Overview](https://learn.microsoft.com/agent-framework/overview/agent-framework-overview) - Visão geral do framework
+- [Quick Start](https://learn.microsoft.com/agent-framework/tutorials/quick-start) - Início rápido
+- [Tutorials](https://learn.microsoft.com/agent-framework/tutorials/overview) - Tutoriais passo a passo
+- [User Guide](https://learn.microsoft.com/en-us/agent-framework/user-guide/overview) - Guia do usuário completo
+- [.NET Samples](https://github.com/microsoft/agent-framework/tree/main/dotnet/samples) - Exemplos em .NET
+- [Vídeo Introdutório (30 min)](https://www.youtube.com/watch?v=AAgdMhftj8w) - Apresentação completa
+
+### Estrutura de Projeto Recomendada
+
+```
+src/AI.Agents/
+  Agents/
+    InvestmentAgent.cs      # Agente especialista em investimentos
+    ResearchAgent.cs        # Agente de pesquisa
+  Workflows/
+    PortfolioAnalysis/      # Workflow de análise de portfólio
+      AnalysisWorkflow.cs
+      Steps/
+        GatherDataStep.cs
+        AnalyzeStep.cs
+        ReportStep.cs
+  Tools/
+    MarketDataTool.cs       # Ferramenta para dados de mercado
+    CalculatorTool.cs       # Calculadora financeira
 ```
 
 ---

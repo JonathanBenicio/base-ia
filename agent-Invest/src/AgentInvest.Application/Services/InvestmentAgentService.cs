@@ -1,98 +1,80 @@
-using AgentInvest.Application.Plugins;
+using AgentInvest.Application.Tools;
+using AgentInvest.Domain.Interfaces;
+using Microsoft.Agents.AI;
 using Microsoft.Extensions.Logging;
-using Microsoft.SemanticKernel;
-using Microsoft.SemanticKernel.ChatCompletion;
-using Microsoft.SemanticKernel.Connectors.OpenAI;
 
 namespace AgentInvest.Application.Services;
 
 /// <summary>
-/// Serviço principal do agente de investimentos
+/// Serviço principal do agente de investimentos usando Microsoft Agent Framework
 /// </summary>
 public class InvestmentAgentService
 {
-    private readonly Kernel _kernel;
-    private readonly IChatCompletionService _chatService;
+    private readonly IAgent _agent;
     private readonly ILogger<InvestmentAgentService> _logger;
-    private readonly ChatHistory _chatHistory;
 
-    private const string SystemPrompt = """
-        Você é um assistente especializado em investimentos chamado **InvestBot**.
+    private const string SystemInstructions = """
+        Você é o **InvestBot**, um assistente especializado em investimentos.
         
         Suas responsabilidades:
         1. Analisar e explicar o portfólio de investimentos do usuário
         2. Realizar cálculos financeiros (rendimento, yield, metas)
         3. Consultar preços de ativos em tempo real
         4. Configurar alertas de preço
-        5. Fornecer insights e sugestões baseadas nos dados
+        5. Simular investimentos em renda fixa (CDB, LCI, Tesouro)
+        6. Fornecer insights e sugestões baseadas nos dados
         
         Regras:
         - Sempre use os dados reais do portfólio do usuário
         - Seja claro e didático nas explicações
         - Use emojis para tornar as respostas mais visuais
         - Formate valores em Reais (R$) com 2 casas decimais
-        - Nunca invente dados, use apenas as funções disponíveis
+        - Nunca invente dados, use apenas as ferramentas disponíveis
         - Se não souber algo, diga que não tem essa informação
         
-        Você tem acesso às seguintes capacidades:
+        Você tem acesso a ferramentas para:
         - Consultar composição do portfólio
         - Analisar diversificação
         - Calcular rendimentos e comparar com CDI
         - Consultar preços em tempo real
+        - Simular investimentos em renda fixa
         - Configurar e gerenciar alertas
         """;
 
     public InvestmentAgentService(
-        Kernel kernel,
-        PortfolioPlugin portfolioPlugin,
-        CalculatorPlugin calculatorPlugin,
-        MarketDataPlugin marketDataPlugin,
-        AlertPlugin alertPlugin,
+        IAgentBuilder agentBuilder,
+        PortfolioTools portfolioTools,
+        CalculatorTools calculatorTools,
+        MarketDataTools marketDataTools,
+        AlertTools alertTools,
         ILogger<InvestmentAgentService> logger)
     {
-        _kernel = kernel;
         _logger = logger;
-        _chatHistory = new ChatHistory(SystemPrompt);
 
-        // Registrar plugins
-        _kernel.Plugins.AddFromObject(portfolioPlugin, "Portfolio");
-        _kernel.Plugins.AddFromObject(calculatorPlugin, "Calculator");
-        _kernel.Plugins.AddFromObject(marketDataPlugin, "MarketData");
-        _kernel.Plugins.AddFromObject(alertPlugin, "Alert");
-
-        _chatService = _kernel.GetRequiredService<IChatCompletionService>();
+        // Criar agente com ferramentas
+        _agent = agentBuilder
+            .WithName("InvestBot")
+            .WithInstructions(SystemInstructions)
+            .WithTools(portfolioTools)
+            .WithTools(calculatorTools)
+            .WithTools(marketDataTools)
+            .WithTools(alertTools)
+            .Build();
     }
 
     public async Task<string> ChatAsync(string userId, string message, CancellationToken ct = default)
     {
         _logger.LogInformation("Chat request from user {UserId}: {Message}", userId, message);
 
-        // Adicionar contexto do usuário
-        var userMessage = $"[UserId: {userId}] {message}";
-        _chatHistory.AddUserMessage(userMessage);
-
-        // Configurar para chamar funções automaticamente
-        var settings = new OpenAIPromptExecutionSettings
-        {
-            FunctionChoiceBehavior = FunctionChoiceBehavior.Auto(),
-            Temperature = 0.7,
-            MaxTokens = 2000
-        };
-
         try
         {
-            var response = await _chatService.GetChatMessageContentAsync(
-                _chatHistory,
-                settings,
-                _kernel,
-                ct);
-
-            var responseText = response.Content ?? "Desculpe, não consegui processar sua solicitação.";
+            // Injetar contexto do usuário na mensagem
+            var contextualMessage = $"[Contexto: userId={userId}] {message}";
             
-            _chatHistory.AddAssistantMessage(responseText);
-            _logger.LogInformation("Agent response: {Response}", responseText);
-
-            return responseText;
+            var response = await _agent.RunAsync(contextualMessage, ct);
+            
+            _logger.LogInformation("Agent response: {Response}", response);
+            return response;
         }
         catch (Exception ex)
         {
@@ -101,9 +83,32 @@ public class InvestmentAgentService
         }
     }
 
-    public void ClearHistory()
+    public async Task<AgentStreamResponse> ChatStreamAsync(
+        string userId, 
+        string message, 
+        CancellationToken ct = default)
     {
-        _chatHistory.Clear();
-        _chatHistory.AddSystemMessage(SystemPrompt);
+        _logger.LogInformation("Stream chat request from user {UserId}: {Message}", userId, message);
+
+        var contextualMessage = $"[Contexto: userId={userId}] {message}";
+        return await _agent.RunStreamAsync(contextualMessage, ct);
+    }
+}
+
+/// <summary>
+/// Resposta de streaming do agente
+/// </summary>
+public class AgentStreamResponse : IAsyncEnumerable<string>
+{
+    private readonly IAsyncEnumerable<string> _stream;
+
+    public AgentStreamResponse(IAsyncEnumerable<string> stream)
+    {
+        _stream = stream;
+    }
+
+    public IAsyncEnumerator<string> GetAsyncEnumerator(CancellationToken cancellationToken = default)
+    {
+        return _stream.GetAsyncEnumerator(cancellationToken);
     }
 }

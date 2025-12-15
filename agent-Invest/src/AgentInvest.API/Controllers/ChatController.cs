@@ -33,21 +33,38 @@ public class ChatController : ControllerBase
         
         var response = await _agentService.ChatAsync(userId, request.Message, ct);
         
-        return Ok(new ChatResponse
-        {
-            Message = response,
-            Timestamp = DateTime.UtcNow
-        });
+        return Ok(new ChatResponse(response, DateTime.UtcNow));
     }
 
     /// <summary>
-    /// Limpa o histórico de conversa
+    /// Chat com streaming (Server-Sent Events)
     /// </summary>
-    [HttpDelete("history")]
-    public IActionResult ClearHistory()
+    [HttpPost("stream")]
+    public async Task StreamChat([FromBody] ChatRequest request, CancellationToken ct)
     {
-        _agentService.ClearHistory();
-        return Ok(new { message = "Histórico limpo com sucesso" });
+        if (string.IsNullOrWhiteSpace(request.Message))
+        {
+            Response.StatusCode = 400;
+            return;
+        }
+
+        var userId = request.UserId ?? "default-user";
+        
+        _logger.LogInformation("Stream chat request from {UserId}: {Message}", userId, request.Message);
+
+        Response.ContentType = "text/event-stream";
+        Response.Headers["Cache-Control"] = "no-cache";
+        Response.Headers["Connection"] = "keep-alive";
+
+        var stream = await _agentService.ChatStreamAsync(userId, request.Message, ct);
+
+        await foreach (var chunk in stream.WithCancellation(ct))
+        {
+            await Response.WriteAsync($"data: {chunk}\n\n", ct);
+            await Response.Body.FlushAsync(ct);
+        }
+
+        await Response.WriteAsync("data: [DONE]\n\n", ct);
     }
 }
 

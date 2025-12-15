@@ -136,17 +136,77 @@ Ver arquivos em `src/AgentInvest.Domain/Entities/`
 
 ---
 
-## 🔌 Plugins do Semantic Kernel
+## 🤖 Microsoft Agent Framework
 
-O agente usa **5 plugins principais**:
+Este projeto utiliza o **Microsoft Agent Framework**, o novo framework oficial da Microsoft para construir agentes de IA.
 
-| Plugin | Responsabilidade |
-|--------|------------------|
-| **PortfolioPlugin** | Consultar e analisar ativos do portfólio |
-| **CalculatorPlugin** | Cálculos financeiros (rendimento, yield, etc) |
-| **MarketDataPlugin** | Buscar preços em tempo real |
-| **AlertPlugin** | Gerenciar alertas de preço |
-| **FixedIncomePlugin** | Cálculos de renda fixa (CDB, Tesouro, LCI/LCA) |
+### Por que Agent Framework?
+
+| Semantic Kernel (antigo) | Agent Framework (novo) |
+|--------------------------|------------------------|
+| Plugins individuais | Tools com workflow integrado |
+| Chat simples | Multi-agente colaborativo |
+| Sem streaming nativo | Streaming built-in |
+| Observabilidade manual | OpenTelemetry integrado |
+
+### Instalação
+
+```bash
+dotnet add package Microsoft.Agents.AI --prerelease
+dotnet add package Microsoft.Agents.AI.Ollama --prerelease
+```
+
+### Tools Disponíveis
+
+O agente usa **4 conjuntos de ferramentas**:
+
+| Tool Class | Ferramentas | Descrição |
+|------------|-------------|-----------|
+| **PortfolioTools** | `get_portfolio_summary`, `analyze_diversification`, `list_assets` | Consultar e analisar portfólio |
+| **CalculatorTools** | `calculate_return`, `calculate_cdb_return`, `compare_fixed_income` | Cálculos financeiros |
+| **MarketDataTools** | `get_current_price`, `get_multiple_quotes`, `compare_assets` | Dados de mercado em tempo real |
+| **AlertTools** | `set_price_alert`, `list_alerts`, `remove_alert` | Gerenciar alertas de preço |
+
+### Exemplo de Uso
+
+```csharp
+// Configurar Agent Framework com Ollama
+builder.Services.AddOllamaAgentProvider(options =>
+{
+    options.Endpoint = new Uri("http://localhost:11434");
+    options.ModelId = "llama3";
+});
+
+builder.Services.AddAgentFramework();
+
+// Criar agente com tools
+var agent = agentBuilder
+    .WithName("InvestBot")
+    .WithInstructions("Você é um especialista em investimentos...")
+    .WithTools(portfolioTools)
+    .WithTools(calculatorTools)
+    .Build();
+
+// Executar
+var response = await agent.RunAsync("Qual meu rendimento este mês?");
+```
+
+### Streaming
+
+O Agent Framework suporta streaming nativo:
+
+```csharp
+// Endpoint SSE
+POST /api/chat/stream
+```
+
+```javascript
+// Cliente JavaScript
+const eventSource = new EventSource('/api/chat/stream');
+eventSource.onmessage = (event) => {
+    console.log(event.data); // Chunks da resposta
+};
+```
 
 ---
 

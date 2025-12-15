@@ -1,0 +1,131 @@
+using System.ComponentModel;
+using AgentInvest.Domain.Entities;
+using AgentInvest.Domain.Interfaces;
+using Microsoft.Agents.AI;
+
+namespace AgentInvest.Application.Tools;
+
+/// <summary>
+/// Ferramentas de Portfólio para o Agent Framework
+/// </summary>
+public class PortfolioTools
+{
+    private readonly IPortfolioRepository _portfolioRepo;
+    private readonly IAssetRepository _assetRepo;
+    private readonly IMarketDataService _marketDataService;
+
+    public PortfolioTools(
+        IPortfolioRepository portfolioRepo,
+        IAssetRepository assetRepo,
+        IMarketDataService marketDataService)
+    {
+        _portfolioRepo = portfolioRepo;
+        _assetRepo = assetRepo;
+        _marketDataService = marketDataService;
+    }
+
+    [AgentTool("get_portfolio_summary")]
+    [Description("Obtém a composição completa do portfólio com valores atualizados")]
+    public async Task<string> GetPortfolioSummary(string userId)
+    {
+        var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
+        if (portfolio == null) return "Portfólio não encontrado.";
+
+        // Atualizar preços
+        var tickers = portfolio.Assets.Select(a => a.Ticker).ToList();
+        if (tickers.Any())
+        {
+            var quotes = await _marketDataService.GetQuotesAsync(tickers);
+            var quoteDict = quotes.ToDictionary(q => q.Ticker, q => q.Price);
+
+            foreach (var asset in portfolio.Assets)
+            {
+                if (quoteDict.TryGetValue(asset.Ticker, out var price))
+                    asset.CurrentPrice = price;
+            }
+        }
+
+        var summary = $"""
+            📊 **Portfólio: {portfolio.Name}**
+            
+            💰 Total Investido: R$ {portfolio.TotalInvested:N2}
+            📈 Valor Atual: R$ {portfolio.TotalCurrentValue:N2}
+            {(portfolio.TotalProfitLoss >= 0 ? "✅" : "❌")} Lucro/Prejuízo: R$ {portfolio.TotalProfitLoss:N2} ({portfolio.TotalProfitLossPercent:N2}%)
+            
+            **Ativos ({portfolio.Assets.Count}):**
+            """;
+
+        foreach (var asset in portfolio.Assets.OrderByDescending(a => a.TotalInvested))
+        {
+            var icon = asset.ProfitLoss >= 0 ? "🟢" : "🔴";
+            summary += $"\n{icon} {asset.Ticker}: R$ {asset.CurrentValue:N2} ({asset.ProfitLossPercent:N2}%)";
+        }
+
+        return summary;
+    }
+
+    [AgentTool("analyze_diversification")]
+    [Description("Analisa a diversificação do portfólio por tipo e setor")]
+    public async Task<string> AnalyzeDiversification(string userId)
+    {
+        var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
+        if (portfolio == null) return "Portfólio não encontrado.";
+
+        var byType = portfolio.GetAllocationByType();
+        var bySector = portfolio.GetAllocationBySector();
+
+        var analysis = "📊 **Análise de Diversificação**\n\n**Por Tipo de Ativo:**\n";
+        
+        foreach (var (type, percent) in byType.OrderByDescending(x => x.Value))
+        {
+            analysis += $"- {type}: {percent:N1}%\n";
+        }
+
+        analysis += "\n**Por Setor:**\n";
+        foreach (var (sector, percent) in bySector.OrderByDescending(x => x.Value))
+        {
+            analysis += $"- {sector}: {percent:N1}%\n";
+        }
+
+        // Insights
+        analysis += "\n**💡 Insights:**\n";
+        
+        if (byType.TryGetValue(AssetType.Stock, out var stockPercent) && stockPercent > 70)
+            analysis += "⚠️ Alta concentração em ações. Considere diversificar com renda fixa.\n";
+        
+        if (bySector.Values.Any(v => v > 30))
+            analysis += "⚠️ Um setor representa mais de 30% do portfólio. Risco de concentração.\n";
+        
+        if (byType.Count >= 4 && bySector.Count >= 5)
+            analysis += "✅ Boa diversificação por tipo de ativo e setor.\n";
+
+        return analysis;
+    }
+
+    [AgentTool("list_assets")]
+    [Description("Lista os ativos do portfólio, opcionalmente filtrados por tipo")]
+    public async Task<string> ListAssets(string userId, string? assetType = null)
+    {
+        var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
+        if (portfolio == null) return "Portfólio não encontrado.";
+
+        var assets = portfolio.Assets.AsEnumerable();
+        
+        if (!string.IsNullOrEmpty(assetType) && Enum.TryParse<AssetType>(assetType, true, out var type))
+        {
+            assets = assets.Where(a => a.Type == type);
+        }
+
+        var result = "📋 **Lista de Ativos**\n\n";
+        
+        foreach (var asset in assets.OrderBy(a => a.Type).ThenBy(a => a.Ticker))
+        {
+            result += $"**{asset.Ticker}** ({asset.Type})\n";
+            result += $"  Quantidade: {asset.Quantity}\n";
+            result += $"  Preço Médio: R$ {asset.AveragePrice:N2}\n";
+            result += $"  Total Investido: R$ {asset.TotalInvested:N2}\n\n";
+        }
+
+        return result;
+    }
+}

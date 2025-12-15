@@ -1,12 +1,13 @@
-using AgentInvest.Application.Plugins;
 using AgentInvest.Application.Services;
+using AgentInvest.Application.Tools;
 using AgentInvest.Domain.Interfaces;
 using AgentInvest.Infrastructure.Data;
 using AgentInvest.Infrastructure.Data.Repositories;
 using AgentInvest.Infrastructure.ExternalServices;
 using AgentInvest.Infrastructure.Mcp;
+using Microsoft.Agents.AI;
+using Microsoft.Agents.AI.Ollama;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.SemanticKernel;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,28 +24,25 @@ builder.Services.AddScoped<IAlertRepository, AlertRepository>();
 // ===== External Services =====
 builder.Services.AddHttpClient<IMarketDataService, BrapiMarketDataService>();
 
-// ===== Semantic Kernel =====
+// ===== Microsoft Agent Framework =====
 var ollamaEndpoint = builder.Configuration["Ollama:BaseUrl"] ?? "http://localhost:11434";
 var ollamaModel = builder.Configuration["Ollama:Model"] ?? "llama3";
 
-builder.Services.AddSingleton(sp =>
+// Registrar provider Ollama
+builder.Services.AddOllamaAgentProvider(options =>
 {
-    var kernelBuilder = Kernel.CreateBuilder();
-    
-    // Configurar com Ollama
-    kernelBuilder.AddOllamaChatCompletion(
-        modelId: ollamaModel,
-        endpoint: new Uri(ollamaEndpoint));
-    
-    return kernelBuilder.Build();
+    options.Endpoint = new Uri(ollamaEndpoint);
+    options.ModelId = ollamaModel;
 });
 
-// ===== Plugins =====
-builder.Services.AddScoped<PortfolioPlugin>();
-builder.Services.AddScoped<CalculatorPlugin>();
-builder.Services.AddScoped<MarketDataPlugin>();
-builder.Services.AddScoped<AlertPlugin>();
-builder.Services.AddScoped<FixedIncomePlugin>();
+// Registrar Agent Builder
+builder.Services.AddAgentFramework();
+
+// ===== Tools (antigas Plugins) =====
+builder.Services.AddScoped<PortfolioTools>();
+builder.Services.AddScoped<CalculatorTools>();
+builder.Services.AddScoped<MarketDataTools>();
+builder.Services.AddScoped<AlertTools>();
 
 // ===== MCP Server =====
 builder.Services.AddScoped<McpServer>();
