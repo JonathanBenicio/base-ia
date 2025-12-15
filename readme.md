@@ -17,8 +17,8 @@
 - [Instalação](#-instalação)
 - [Configuração](#-configuração)
 - [Arquitetura](#-arquitetura)
-- [Semantic Kernel](#-semantic-kernel)
 - [Agent Framework](#-agent-framework)
+- [Semantic Kernel (Core)](#-semantic-kernel-core)
 - [Observabilidade](#-observabilidade--monitoramento)
 - [Segurança](#-segurança)
 - [Cache Inteligente](#-cache-inteligente)
@@ -38,10 +38,10 @@
 
 O **Base-IA** é um template inicial projetado para acelerar o desenvolvimento de soluções de Inteligência Artificial. Este projeto oferece:
 
-- **Semantic Kernel**: Framework oficial da Microsoft para orquestração de IA
+- **Microsoft Agent Framework**: Orquestração avançada de agentes e workflows (Stack Principal)
+- **Semantic Kernel**: Camada de integração e conectores enterprise-grade
 - **Flexibilidade de Provedores**: Alterne entre IA local e serviços em nuvem
 - **Pipeline Completo**: Ingestão, processamento, indexação e consulta de dados
-- **Agentes Inteligentes**: Suporte ao `microsoft/agent-framework`
 - **RAG (Retrieval-Augmented Generation)**: Consultas contextuais com base de conhecimento
 - **Containerização**: Pronto para deploy com Docker
 
@@ -290,9 +290,138 @@ flowchart LR
 
 ---
 
-## 🧠 Semantic Kernel
+## 🤖 Agent Framework
 
-O **Semantic Kernel** é o framework principal de orquestração de IA deste projeto. Desenvolvido pela Microsoft, ele permite integrar LLMs com código de forma simples e poderosa.
+O **[Microsoft Agent Framework](https://github.com/microsoft/agent-framework)** é a stack principal de IA deste projeto. Ele é o framework oficial da Microsoft para construir, orquestrar e implantar agentes de IA e fluxos de trabalho multi-agente, unificando o poder do Semantic Kernel com padrões de orquestração avançados.
+
+### Por que Agent Framework como Stack Principal?
+
+| Vantagem | Descrição |
+|----------|----------|
+| **Orquestração Moderna** | Foco em múltiplos agentes trabalhando em conjunto, não apenas chat simples |
+| **Workflows** | Suporte nativo a grafos complexos, loops e intervenção humana |
+| **Unificação** | Combina a robustez do Semantic Kernel com a flexibilidade do AutoGen |
+| **Futuro** | É o foco de inovação e desenvolvimento de IA da Microsoft |
+
+### Instalação
+
+```bash
+# .NET
+dotnet add package Microsoft.Agents.AI --prerelease
+```
+
+### Exemplo: Agente Básico
+
+```csharp
+// dotnet add package Microsoft.Agents.AI.OpenAI --prerelease
+using OpenAI;
+
+// Criar agente com OpenAI
+var agent = new OpenAIClient("sua-api-key")
+    .GetOpenAIResponseClient("gpt-4o-mini")
+    .CreateAIAgent(
+        name: "HaikuBot", 
+        instructions: "Você é um assistente criativo que escreve lindamente.");
+
+Console.WriteLine(await agent.RunAsync("Escreva um haiku sobre inteligência artificial."));
+```
+
+### Exemplo: Agente com Azure OpenAI
+
+```csharp
+// dotnet add package Microsoft.Agents.AI.OpenAI --prerelease
+// dotnet add package Azure.Identity
+using System;
+using OpenAI;
+using Azure.Identity;
+
+// Autenticação via Azure CLI (use `az login`)
+var agent = new OpenAIClient(
+    new BearerTokenPolicy(
+        new AzureCliCredential(), 
+        "https://ai.azure.com/.default"),
+    new OpenAIClientOptions()
+    {
+        Endpoint = new Uri("https://seu-recurso.openai.azure.com/openai/v1")
+    })
+    .GetOpenAIResponseClient("gpt-4o-mini")
+    .CreateAIAgent(
+        name: "AssistenteIA", 
+        instructions: "Você é um assistente inteligente e prestativo.");
+
+Console.WriteLine(await agent.RunAsync("Qual é a capital do Brasil?"));
+```
+
+### Exemplo: Agente com IA Local (Ollama / LM Studio)
+
+O Agent Framework funciona perfeitamente com modelos locais que oferecem compatibilidade com a API da OpenAI.
+
+```csharp
+// dotnet add package Microsoft.Agents.AI.OpenAI --prerelease
+using OpenAI;
+
+// Configuração para OLLAMA
+var ollamaAgent = new OpenAIClient(
+    new OpenAIAuthentication("ollama"), // Chave de API pode ser qualquer string
+    new OpenAIClientOptions()
+    {
+        Endpoint = new Uri("http://localhost:11434/v1") // Endpoint do Ollama
+    })
+    .GetOpenAIResponseClient("llama3") // Nome do modelo baixado no Ollama
+    .CreateAIAgent("OllamaBot", "Você é um assistente rodando localmente.");
+
+// Configuração para LM STUDIO
+var lmStudioAgent = new OpenAIClient(
+    new OpenAIAuthentication("lm-studio"),
+    new OpenAIClientOptions()
+    {
+        Endpoint = new Uri("http://localhost:1234/v1") // Endpoint do LM Studio
+    })
+    .GetOpenAIResponseClient("local-model") // Nome do modelo carregado no LM Studio
+    .CreateAIAgent("LMBot", "Você é um assistente rodando no LM Studio.");
+
+Console.WriteLine(await ollamaAgent.RunAsync("Por que o céu é azul?"));
+```
+
+### Recursos e Funcionalidades
+
+| Recurso | Descrição |
+|---------|----------|
+| **Agents** | Criação de agentes simples e avançados com ferramentas |
+| **Workflows** | Orquestração de agentes em fluxos complexos |
+| **Middleware** | Sistema flexível de middleware para pipelines |
+| **DevUI** | Interface de desenvolvedor para teste e debug |
+| **Labs** | Pacotes experimentais (benchmarking, RL) |
+
+### Estrutura de Projeto Recomendada
+
+```
+src/AI.Agents/
+  Agents/
+    InvestmentAgent.cs      # Agente especialista em investimentos
+    ResearchAgent.cs        # Agente de pesquisa
+  Workflows/
+    PortfolioAnalysis/      # Workflow de análise de portfólio
+      AnalysisWorkflow.cs
+      Steps/
+        GatherDataStep.cs
+        AnalyzeStep.cs
+        ReportStep.cs
+  Tools/
+    MarketDataTool.cs       # Ferramenta para dados de mercado
+    CalculatorTool.cs       # Calculadora financeira
+```
+
+---
+
+## 🧠 Semantic Kernel (Core)
+
+O **Semantic Kernel** opera como a **camada fundamental** (engine) sobre a qual o Agent Framework é construído. Neste projeto, ele é utilizado principalmente para:
+1.  **Conectores**: Integração com OpenAI, Azure, Ollama, etc.
+2.  **Plugins**: Definição de ferramentas que os agentes utilizam.
+3.  **Memória**: Gerenciamento de embeddings e vector stores.
+
+> 💡 **Nota**: O uso direto do Semantic Kernel (conforme exemplos abaixo) ainda é suportado, mas recomendamos o uso via **Agent Framework** para novos recursos.
 
 ### Por que Semantic Kernel?
 
@@ -407,7 +536,8 @@ var answer = await kernel.InvokePromptAsync(
     $"Contexto: {context}\n\nPergunta: O que é Semantic Kernel?");
 ```
 
-### Exemplo: Planners (Agentes)
+### Exemplo: Planners (Legado)
+> ⚠️ **Nota**: Para novos projetos, utilize os recursos de orquestração do **Agent Framework** em vez dos Planners do Semantic Kernel.
 
 ```csharp
 using Microsoft.SemanticKernel.Planning;
@@ -442,130 +572,6 @@ src/AI.Core/
         extract.yaml
     Search/
       WebSearchPlugin.cs
-```
-
----
-
-## 🤖 Agent Framework
-
-O **[Microsoft Agent Framework](https://github.com/microsoft/agent-framework)** é o framework oficial da Microsoft para construir, orquestrar e implantar agentes de IA e fluxos de trabalho multi-agente, com suporte completo para **.NET** e **Python**.
-
-### Por que Agent Framework?
-
-| Vantagem | Descrição |
-|----------|----------|
-| **Multi-agente** | Orquestração de múltiplos agentes trabalhando em conjunto |
-| **Graph-based Workflows** | Fluxos baseados em grafos com streaming e checkpoints |
-| **Human-in-the-loop** | Suporte para intervenção humana no fluxo dos agentes |
-| **Observabilidade** | Integração nativa com OpenTelemetry para tracing |
-| **Multi-linguagem** | APIs consistentes para Python e C#/.NET |
-| **Migração Facilitada** | Guias de migração do Semantic Kernel e AutoGen |
-
-### Instalação
-
-```bash
-# .NET
-dotnet add package Microsoft.Agents.AI --prerelease
-```
-
-### Exemplo: Agente Básico
-
-```csharp
-// dotnet add package Microsoft.Agents.AI.OpenAI --prerelease
-using OpenAI;
-
-// Criar agente com OpenAI
-var agent = new OpenAIClient("sua-api-key")
-    .GetOpenAIResponseClient("gpt-4o-mini")
-    .CreateAIAgent(
-        name: "HaikuBot", 
-        instructions: "Você é um assistente criativo que escreve lindamente.");
-
-Console.WriteLine(await agent.RunAsync("Escreva um haiku sobre inteligência artificial."));
-```
-
-### Exemplo: Agente com Azure OpenAI
-
-```csharp
-// dotnet add package Microsoft.Agents.AI.OpenAI --prerelease
-// dotnet add package Azure.Identity
-using System;
-using OpenAI;
-using Azure.Identity;
-
-// Autenticação via Azure CLI (use `az login`)
-var agent = new OpenAIClient(
-    new BearerTokenPolicy(
-        new AzureCliCredential(), 
-        "https://ai.azure.com/.default"),
-    new OpenAIClientOptions()
-    {
-        Endpoint = new Uri("https://seu-recurso.openai.azure.com/openai/v1")
-    })
-    .GetOpenAIResponseClient("gpt-4o-mini")
-    .CreateAIAgent(
-        name: "AssistenteIA", 
-        instructions: "Você é um assistente inteligente e prestativo.");
-
-Console.WriteLine(await agent.RunAsync("Qual é a capital do Brasil?"));
-```
-
-### Recursos e Funcionalidades
-
-| Recurso | Descrição |
-|---------|----------|
-| **Agents** | Criação de agentes simples e avançados com ferramentas |
-| **Workflows** | Orquestração de agentes em fluxos complexos |
-| **Middleware** | Sistema flexível de middleware para pipelines |
-| **DevUI** | Interface de desenvolvedor para teste e debug |
-| **Labs** | Pacotes experimentais (benchmarking, RL) |
-
-### Relação com Semantic Kernel
-
-> ⚠️ **O Agent Framework não substitui o Semantic Kernel** — ele é uma **evolução e unificação**.
-
-O Agent Framework combina:
-- **Semantic Kernel**: Conectores maduros, recursos enterprise-grade e robustez para produção
-- **AutoGen**: Padrões de orquestração multi-agente inovadores
-
-| Aspecto | Semantic Kernel | Agent Framework |
-|---------|-----------------|-----------------|
-| **Foco** | Orquestração de IA com LLMs | Orquestração de **agentes multi-agente** |
-| **Status** | ✅ Continua suportado | 🚀 Foco principal da Microsoft |
-| **Use Case** | Plugins, RAG, prompts | Workflows complexos, múltiplos agentes |
-| **Migração** | - | [Guia oficial](https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-semantic-kernel) |
-
-**Recomendação:**
-- **Projetos novos**: Considere iniciar com Agent Framework
-- **Projetos existentes com SK**: Continuam funcionando; migre quando necessário
-- **Projetos simples**: Semantic Kernel ainda é excelente para chat e RAG básico
-
-### Documentação Oficial
-
-- [Overview](https://learn.microsoft.com/agent-framework/overview/agent-framework-overview) - Visão geral do framework
-- [Quick Start](https://learn.microsoft.com/agent-framework/tutorials/quick-start) - Início rápido
-- [Tutorials](https://learn.microsoft.com/agent-framework/tutorials/overview) - Tutoriais passo a passo
-- [User Guide](https://learn.microsoft.com/en-us/agent-framework/user-guide/overview) - Guia do usuário completo
-- [.NET Samples](https://github.com/microsoft/agent-framework/tree/main/dotnet/samples) - Exemplos em .NET
-- [Vídeo Introdutório (30 min)](https://www.youtube.com/watch?v=AAgdMhftj8w) - Apresentação completa
-
-### Estrutura de Projeto Recomendada
-
-```
-src/AI.Agents/
-  Agents/
-    InvestmentAgent.cs      # Agente especialista em investimentos
-    ResearchAgent.cs        # Agente de pesquisa
-  Workflows/
-    PortfolioAnalysis/      # Workflow de análise de portfólio
-      AnalysisWorkflow.cs
-      Steps/
-        GatherDataStep.cs
-        AnalyzeStep.cs
-        ReportStep.cs
-  Tools/
-    MarketDataTool.cs       # Ferramenta para dados de mercado
-    CalculatorTool.cs       # Calculadora financeira
 ```
 
 ---
