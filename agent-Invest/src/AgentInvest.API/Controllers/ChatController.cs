@@ -1,10 +1,12 @@
 using AgentInvest.Application.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AgentInvest.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting("chat")]
 public class ChatController : ControllerBase
 {
     private readonly InvestmentAgentService _agentService;
@@ -56,9 +58,8 @@ public class ChatController : ControllerBase
         Response.Headers["Cache-Control"] = "no-cache";
         Response.Headers["Connection"] = "keep-alive";
 
-        var stream = await _agentService.ChatStreamAsync(userId, request.Message, ct);
-
-        await foreach (var chunk in stream.WithCancellation(ct))
+        // ChatStreamAsync retorna IAsyncEnumerable<string> diretamente
+        await foreach (var chunk in _agentService.ChatStreamAsync(userId, request.Message, ct))
         {
             await Response.WriteAsync($"data: {chunk}\n\n", ct);
             await Response.Body.FlushAsync(ct);
@@ -70,3 +71,4 @@ public class ChatController : ControllerBase
 
 public record ChatRequest(string Message, string? UserId = null);
 public record ChatResponse(string Message, DateTime Timestamp);
+

@@ -158,14 +158,102 @@ dotnet add package Microsoft.Agents.AI.Ollama --prerelease
 
 ### Tools Disponíveis
 
-O agente usa **4 conjuntos de ferramentas**:
-
 | Tool Class | Ferramentas | Descrição |
 |------------|-------------|-----------|
 | **PortfolioTools** | `get_portfolio_summary`, `analyze_diversification`, `list_assets` | Consultar e analisar portfólio |
 | **CalculatorTools** | `calculate_return`, `calculate_cdb_return`, `compare_fixed_income` | Cálculos financeiros |
 | **MarketDataTools** | `get_current_price`, `get_multiple_quotes`, `compare_assets` | Dados de mercado em tempo real |
 | **AlertTools** | `set_price_alert`, `list_alerts`, `remove_alert` | Gerenciar alertas de preço |
+| **ImportTools** | `add_transaction`, `add_asset` | Importar transações de documentos |
+| **RagTools** | `search_documents` | Busca semântica em documentos |
+
+### Multi-Agents
+
+O projeto usa 4 agentes especializados que colaboram:
+
+| Agente | Responsabilidade |
+|--------|------------------|
+| **AnalystAgent** | Coordenador principal, decide qual agente chamar |
+| **CalculatorAgent** | Cálculos financeiros |
+| **MarketAgent** | Dados de mercado em tempo real |
+| **ImportAgent** | Processar documentos e inserir transações |
+
+---
+
+## 📄 Importação de Documentos
+
+O **ImportAgent** pode processar notas de corretagem, extratos e CSVs via **Apache Tika**.
+
+### Endpoint de Upload
+
+```bash
+# Upload de PDF/CSV
+curl -X POST http://localhost:5000/api/documents/import \
+  -F "file=@nota_corretagem.pdf"
+
+# Importar via texto
+curl -X POST http://localhost:5000/api/documents/import/text \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Comprei 100 PETR4 a R$ 38,50 ontem"}'
+```
+
+### Via Chat
+
+```
+Usuário: "Comprei 100 PETR4 a R$ 38,50 e 50 VALE3 a R$ 62,30 ontem"
+
+Agente: ✅ Transações importadas:
+- PETR4: 100 ações a R$ 38,50 (14/12/2024)
+- VALE3: 50 ações a R$ 62,30 (14/12/2024)
+
+Total investido: R$ 6.965,00
+```
+
+---
+
+## 🔍 RAG + pgvector
+
+O projeto usa **pgvector** para busca semântica em documentos indexados.
+
+### Docker Compose
+
+```yaml
+postgres:
+  image: pgvector/pgvector:pg16  # PostgreSQL com extensão vector
+
+tika:
+  image: apache/tika:latest       # Extração de texto de PDFs
+```
+
+---
+
+## 🖥️ LM Studio
+
+O Agent-Invest funciona com **LM Studio** via endpoint compatível OpenAI.
+
+### Configuração
+
+1. Baixe e instale o [LM Studio](https://lmstudio.ai/)
+2. Carregue um modelo (ex: `llama3`, `mistral`)
+3. Inicie o servidor local (porta 1234)
+4. Configure no `appsettings.json`:
+
+```json
+{
+  "Ollama": {
+    "BaseUrl": "http://localhost:1234/v1",
+    "Model": "local-model"
+  }
+}
+```
+
+### Modelos Recomendados
+
+| Modelo | Tamanho | Uso |
+|--------|---------|-----|
+| **llama3-8b** | 4.7GB | Uso geral, bom para chat |
+| **mistral-7b** | 4.1GB | Rápido, bom para function calling |
+| **qwen2.5-7b** | 4.4GB | Excelente para código |
 
 ### Exemplo de Uso
 

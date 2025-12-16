@@ -1,0 +1,30 @@
+# ============================================================
+# Configuração do Prometheus para Agent-Invest
+# ============================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # ===== Agent-Invest API =====
+  - job_name: 'agentinvest-api'
+    static_configs:
+      - targets: ['host.docker.internal:5000']
+    metrics_path: '/metrics'
+    scheme: 'http'
+
+  # ===== Prometheus Self-Monitoring =====
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # ===== PostgreSQL (se usar postgres_exporter) =====
+  # - job_name: 'postgres'
+  #   static_configs:
+  #     - targets: ['postgres-exporter:9187']
+
+  # ===== Redis (se usar redis_exporter) =====
+  # - job_name: 'redis'
+  #   static_configs:
+  #     - targets: ['redis-exporter:9121']

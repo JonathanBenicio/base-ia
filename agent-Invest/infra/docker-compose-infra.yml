@@ -1,0 +1,91 @@
+version: '3.8'
+
+# ============================================================
+# INFRAESTRUTURA DE OBSERVABILIDADE
+# Execute: docker compose -f infra/docker-compose-infra.yml up -d
+# ============================================================
+
+services:
+  # ===== SEQ - Logs Estruturados =====
+  # UI: http://localhost:8081
+  seq:
+    image: datalust/seq:latest
+    container_name: agentinvest-seq
+    ports:
+      - "5341:5341" # Ingestion API
+      - "8081:80" # Web UI
+    environment:
+      - ACCEPT_EULA=Y
+    volumes:
+      - seq_data:/data
+    networks:
+      - agentinvest-network
+    restart: unless-stopped
+
+  # ===== PROMETHEUS - Métricas =====
+  # UI: http://localhost:9090
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: agentinvest-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    networks:
+      - agentinvest-network
+    restart: unless-stopped
+
+  # ===== GRAFANA - Dashboards =====
+  # UI: http://localhost:3001 (admin/admin)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: agentinvest-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+    networks:
+      - agentinvest-network
+    restart: unless-stopped
+
+  # ===== LANGFUSE - LLM Tracing =====
+  # UI: http://localhost:3000
+  # Nota: Usa o PostgreSQL do projeto principal
+  langfuse:
+    image: langfuse/langfuse:latest
+    container_name: agentinvest-langfuse
+    ports:
+      - "3000:3000"
+    environment:
+      # Conecta ao PostgreSQL principal (database separado)
+      - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5432/langfuse
+      - NEXTAUTH_SECRET=agentinvest-langfuse-secret-key-2024
+      - NEXTAUTH_URL=http://localhost:3000
+      - SALT=agentinvest-langfuse-salt-2024
+      - TELEMETRY_ENABLED=false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - agentinvest-network
+    restart: unless-stopped
+
+networks:
+  agentinvest-network:
+    driver: bridge
+
+volumes:
+  seq_data:
+  prometheus_data:
+  grafana_data:

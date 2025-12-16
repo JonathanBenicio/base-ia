@@ -1,10 +1,10 @@
 using System.ComponentModel;
-using Microsoft.Agents.AI;
 
 namespace AgentInvest.Application.Tools;
 
 /// <summary>
 /// Ferramentas de cálculos financeiros para o Agent Framework
+/// Usa [Description] para compatibilidade com AIFunctionFactory.Create
 /// </summary>
 public class CalculatorTools
 {
@@ -12,29 +12,30 @@ public class CalculatorTools
     private const decimal CurrentCdiRate = 11.15m;
     private const decimal CurrentSelicRate = 11.25m;
 
-    [AgentTool("calculate_return")]
     [Description("Calcula o retorno percentual entre dois valores")]
-    public static double CalculateReturn(decimal buyPrice, decimal currentPrice)
+    public static double CalculateReturn(
+        [Description("Preço de compra")] decimal buyPrice, 
+        [Description("Preço atual")] decimal currentPrice)
     {
         if (buyPrice == 0) return 0;
         return (double)(((currentPrice - buyPrice) / buyPrice) * 100);
     }
 
-    [AgentTool("calculate_dividend_yield")]
     [Description("Calcula o rendimento de dividendos (Dividend Yield)")]
-    public static double CalculateDividendYield(decimal annualDividend, decimal currentPrice)
+    public static double CalculateDividendYield(
+        [Description("Dividendo anual")] decimal annualDividend, 
+        [Description("Preço atual")] decimal currentPrice)
     {
         if (currentPrice == 0) return 0;
         return (double)((annualDividend / currentPrice) * 100);
     }
 
-    [AgentTool("calculate_average_price")]
     [Description("Calcula o preço médio após nova compra")]
     public static decimal CalculateAveragePrice(
-        decimal currentQuantity,
-        decimal currentAveragePrice,
-        decimal newQuantity,
-        decimal newPrice)
+        [Description("Quantidade atual")] decimal currentQuantity,
+        [Description("Preço médio atual")] decimal currentAveragePrice,
+        [Description("Nova quantidade")] decimal newQuantity,
+        [Description("Novo preço")] decimal newPrice)
     {
         var totalQuantity = currentQuantity + newQuantity;
         if (totalQuantity == 0) return 0;
@@ -43,9 +44,11 @@ public class CalculatorTools
         return totalInvested / totalQuantity;
     }
 
-    [AgentTool("calculate_profit_loss")]
     [Description("Calcula o lucro ou prejuízo de uma posição")]
-    public static string CalculateProfitLoss(decimal quantity, decimal averagePrice, decimal currentPrice)
+    public static string CalculateProfitLoss(
+        [Description("Quantidade")] decimal quantity, 
+        [Description("Preço médio")] decimal averagePrice, 
+        [Description("Preço atual")] decimal currentPrice)
     {
         var invested = quantity * averagePrice;
         var currentValue = quantity * currentPrice;
@@ -62,13 +65,12 @@ public class CalculatorTools
             """;
     }
 
-    [AgentTool("calculate_cdb_return")]
     [Description("Simula rendimento de CDB ou investimento atrelado ao CDI")]
     public static string CalculateCdbReturn(
-        decimal principal,
-        decimal cdiPercent,
-        int days,
-        bool isTaxExempt = false)
+        [Description("Valor investido")] decimal principal,
+        [Description("Percentual do CDI (ex: 100 para 100%)")] decimal cdiPercent,
+        [Description("Prazo em dias")] int days,
+        [Description("Isento de IR (true para LCI/LCA)")] bool isTaxExempt = false)
     {
         var dailyRate = Math.Pow((double)(1 + CurrentCdiRate / 100), 1.0 / 252) - 1;
         var effectiveRate = dailyRate * (double)(cdiPercent / 100);
@@ -98,9 +100,10 @@ public class CalculatorTools
             """;
     }
 
-    [AgentTool("compare_fixed_income")]
     [Description("Compara diferentes opções de renda fixa")]
-    public static string CompareFixedIncomeOptions(decimal principal, int days)
+    public static string CompareFixedIncomeOptions(
+        [Description("Valor investido")] decimal principal, 
+        [Description("Prazo em dias")] int days)
     {
         var cdbReturn = CalculateNetReturn(principal, CurrentCdiRate, days, false);
         var lciReturn = CalculateNetReturn(principal, CurrentCdiRate * 0.90m, days, true);
@@ -138,9 +141,10 @@ public class CalculatorTools
         return result;
     }
 
-    [AgentTool("compare_with_cdi")]
     [Description("Compara rentabilidade obtida com CDI")]
-    public static string CompareWithCdi(decimal returnPercent, decimal cdiPercent)
+    public static string CompareWithCdi(
+        [Description("Rentabilidade obtida em %")] decimal returnPercent, 
+        [Description("CDI do período em %")] decimal cdiPercent)
     {
         var beatsCdi = returnPercent > cdiPercent;
         var difference = returnPercent - cdiPercent;

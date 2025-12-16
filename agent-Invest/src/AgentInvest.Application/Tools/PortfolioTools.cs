@@ -1,12 +1,12 @@
 using System.ComponentModel;
 using AgentInvest.Domain.Entities;
 using AgentInvest.Domain.Interfaces;
-using Microsoft.Agents.AI;
 
 namespace AgentInvest.Application.Tools;
 
 /// <summary>
 /// Ferramentas de Portfólio para o Agent Framework
+/// Usa [Description] para compatibilidade com AIFunctionFactory.Create
 /// </summary>
 public class PortfolioTools
 {
@@ -24,9 +24,9 @@ public class PortfolioTools
         _marketDataService = marketDataService;
     }
 
-    [AgentTool("get_portfolio_summary")]
     [Description("Obtém a composição completa do portfólio com valores atualizados")]
-    public async Task<string> GetPortfolioSummary(string userId)
+    public async Task<string> GetPortfolioSummaryAsync(
+        [Description("ID do usuário")] string userId)
     {
         var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
         if (portfolio == null) return "Portfólio não encontrado.";
@@ -64,9 +64,9 @@ public class PortfolioTools
         return summary;
     }
 
-    [AgentTool("analyze_diversification")]
     [Description("Analisa a diversificação do portfólio por tipo e setor")]
-    public async Task<string> AnalyzeDiversification(string userId)
+    public async Task<string> AnalyzeDiversificationAsync(
+        [Description("ID do usuário")] string userId)
     {
         var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
         if (portfolio == null) return "Portfólio não encontrado.";
@@ -102,9 +102,10 @@ public class PortfolioTools
         return analysis;
     }
 
-    [AgentTool("list_assets")]
     [Description("Lista os ativos do portfólio, opcionalmente filtrados por tipo")]
-    public async Task<string> ListAssets(string userId, string? assetType = null)
+    public async Task<string> ListAssetsAsync(
+        [Description("ID do usuário")] string userId, 
+        [Description("Tipo de ativo para filtrar (Stock, Reit, FixedIncome, etc)")] string? assetType = null)
     {
         var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
         if (portfolio == null) return "Portfólio não encontrado.";

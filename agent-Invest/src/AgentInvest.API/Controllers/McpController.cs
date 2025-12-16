@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AgentInvest.Infrastructure.Mcp;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AgentInvest.API.Controllers;
 
@@ -10,6 +11,7 @@ namespace AgentInvest.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("mcp")]
+[EnableRateLimiting("mcp")]
 public class McpController : ControllerBase
 {
     private readonly McpServer _mcpServer;

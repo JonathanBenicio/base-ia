@@ -11,9 +11,13 @@ public class AppDbContext : DbContext
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<Alert> Alerts => Set<Alert>();
+    public DbSet<DocumentEmbedding> DocumentEmbeddings => Set<DocumentEmbedding>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Habilitar extensão pgvector
+        modelBuilder.HasPostgresExtension("vector");
+
         // Portfolio
         modelBuilder.Entity<Portfolio>(entity =>
         {

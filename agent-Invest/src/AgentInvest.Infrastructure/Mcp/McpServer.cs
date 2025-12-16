@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AgentInvest.Application.Plugins;
 using AgentInvest.Domain.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace AgentInvest.Infrastructure.Mcp;

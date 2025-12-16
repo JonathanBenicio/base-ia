@@ -1,12 +1,12 @@
 using System.ComponentModel;
 using AgentInvest.Domain.Entities;
 using AgentInvest.Domain.Interfaces;
-using Microsoft.Agents.AI;
 
 namespace AgentInvest.Application.Tools;
 
 /// <summary>
 /// Ferramentas de alertas para o Agent Framework
+/// Usa [Description] para compatibilidade com AIFunctionFactory.Create
 /// </summary>
 public class AlertTools
 {
@@ -24,14 +24,13 @@ public class AlertTools
         _marketDataService = marketDataService;
     }
 
-    [AgentTool("set_price_alert")]
     [Description("Configura um alerta de preço para um ativo")]
-    public async Task<string> SetPriceAlert(
-        string userId,
-        string ticker,
-        decimal targetPrice,
-        string condition,
-        string? message = null)
+    public async Task<string> SetPriceAlertAsync(
+        [Description("ID do usuário")] string userId,
+        [Description("Código do ativo")] string ticker,
+        [Description("Preço alvo")] decimal targetPrice,
+        [Description("Condição: 'above'/'acima' ou 'below'/'abaixo'")] string condition,
+        [Description("Mensagem personalizada (opcional)")] string? message = null)
     {
         var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
         if (portfolio == null)
@@ -73,9 +72,9 @@ public class AlertTools
             """;
     }
 
-    [AgentTool("list_alerts")]
     [Description("Lista todos os alertas ativos do usuário")]
-    public async Task<string> ListAlerts(string userId)
+    public async Task<string> ListAlertsAsync(
+        [Description("ID do usuário")] string userId)
     {
         var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
         if (portfolio == null)
@@ -100,9 +99,10 @@ public class AlertTools
         return result;
     }
 
-    [AgentTool("remove_alert")]
     [Description("Remove um alerta existente")]
-    public async Task<string> RemoveAlert(string userId, string ticker)
+    public async Task<string> RemoveAlertAsync(
+        [Description("ID do usuário")] string userId, 
+        [Description("Código do ativo")] string ticker)
     {
         var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
         if (portfolio == null)

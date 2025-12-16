@@ -1,11 +1,11 @@
 using System.ComponentModel;
 using AgentInvest.Domain.Interfaces;
-using Microsoft.Agents.AI;
 
 namespace AgentInvest.Application.Tools;
 
 /// <summary>
 /// Ferramentas de dados de mercado para o Agent Framework
+/// Usa [Description] para compatibilidade com AIFunctionFactory.Create
 /// </summary>
 public class MarketDataTools
 {
@@ -16,9 +16,9 @@ public class MarketDataTools
         _marketDataService = marketDataService;
     }
 
-    [AgentTool("get_current_price")]
     [Description("Consulta o preço atual de um ativo na bolsa")]
-    public async Task<string> GetCurrentPrice(string ticker)
+    public async Task<string> GetCurrentPriceAsync(
+        [Description("Código do ativo (ex: PETR4, VALE3)")] string ticker)
     {
         var quote = await _marketDataService.GetQuoteAsync(ticker.ToUpper());
         
@@ -43,9 +43,9 @@ public class MarketDataTools
             """;
     }
 
-    [AgentTool("get_multiple_quotes")]
     [Description("Consulta preços de múltiplos ativos")]
-    public async Task<string> GetMultipleQuotes(string tickers)
+    public async Task<string> GetMultipleQuotesAsync(
+        [Description("Códigos dos ativos separados por vírgula (ex: PETR4,VALE3,ITUB4)")] string tickers)
     {
         var tickerList = tickers.Split(',').Select(t => t.Trim().ToUpper()).ToList();
         var quotes = await _marketDataService.GetQuotesAsync(tickerList);
@@ -65,9 +65,10 @@ public class MarketDataTools
         return result;
     }
 
-    [AgentTool("get_price_history")]
     [Description("Consulta histórico de preços de um ativo")]
-    public async Task<string> GetPriceHistory(string ticker, int days = 30)
+    public async Task<string> GetPriceHistoryAsync(
+        [Description("Código do ativo")] string ticker, 
+        [Description("Número de dias para buscar (default: 30)")] int days = 30)
     {
         var to = DateTime.Now;
         var from = to.AddDays(-days);
@@ -100,9 +101,11 @@ public class MarketDataTools
             """;
     }
 
-    [AgentTool("compare_assets")]
     [Description("Compara performance de dois ativos")]
-    public async Task<string> CompareAssets(string ticker1, string ticker2, int days = 30)
+    public async Task<string> CompareAssetsAsync(
+        [Description("Código do primeiro ativo")] string ticker1, 
+        [Description("Código do segundo ativo")] string ticker2, 
+        [Description("Número de dias para comparar (default: 30)")] int days = 30)
     {
         var to = DateTime.Now;
         var from = to.AddDays(-days);

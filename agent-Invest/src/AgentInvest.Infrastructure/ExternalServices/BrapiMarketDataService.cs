@@ -122,8 +122,11 @@ public class BrapiMarketDataService : IMarketDataService
             if (result?.HistoricalDataPrice == null)
                 return Enumerable.Empty<HistoricalPrice>();
 
+            var fromTimestamp = new DateTimeOffset(from).ToUnixTimeSeconds();
+            var toTimestamp = new DateTimeOffset(to).ToUnixTimeSeconds();
+
             return result.HistoricalDataPrice
-                .Where(h => h.Date >= from && h.Date <= to)
+                .Where(h => h.Date >= fromTimestamp && h.Date <= toTimestamp)
                 .Select(h => new HistoricalPrice(
                     Date: DateTimeOffset.FromUnixTimeSeconds(h.Date).DateTime,
                     Open: h.Open,

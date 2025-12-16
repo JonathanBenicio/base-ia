@@ -1,0 +1,887 @@
+{
+    "info": {
+        "_postman_id": "agent-invest-api",
+        "name": "AgentInvest API",
+        "description": "API do AgentInvest - Agente de Investimentos com IA\n\n## Controllers\n- **Chat**: Interação com o agente de IA\n- **Documents**: Importação de documentos financeiros\n- **Portfolio**: Gerenciamento de portfólio\n- **MCP**: Model Context Protocol",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:5000",
+            "type": "string"
+        },
+        {
+            "key": "userId",
+            "value": "user-123",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "💬 Chat",
+            "description": "Agente de investimentos com IA",
+            "item": [
+                {
+                    "name": "Chat Básico",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"message\": \"Olá! Qual é a composição do meu portfólio atual?\",\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/chat",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "chat"
+                            ]
+                        },
+                        "description": "Envia uma mensagem para o agente de investimentos"
+                    }
+                },
+                {
+                    "name": "Chat com Streaming (SSE)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"message\": \"Me dê uma análise detalhada do meu portfólio\",\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/chat/stream",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "chat",
+                                "stream"
+                            ]
+                        },
+                        "description": "Chat com streaming via Server-Sent Events"
+                    }
+                },
+                {
+                    "name": "Análise de Ativo",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"message\": \"Analise o ativo PETR4 para mim\",\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/chat",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "chat"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Solicitar Rebalanceamento",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"message\": \"Sugira um rebalanceamento para minha carteira ficar mais diversificada\",\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/chat",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "chat"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "📂 Documents",
+            "description": "Importação de documentos financeiros",
+            "item": [
+                {
+                    "name": "Importar Documento (PDF/CSV/TXT)",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": "",
+                                    "description": "Selecione o arquivo PDF, CSV ou TXT"
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/documents/import?userId={{userId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "documents",
+                                "import"
+                            ],
+                            "query": [
+                                {
+                                    "key": "userId",
+                                    "value": "{{userId}}"
+                                }
+                            ]
+                        },
+                        "description": "Importa transações a partir de um documento (nota de corretagem, extrato, etc)"
+                    }
+                },
+                {
+                    "name": "Importar Texto CSV",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"text\": \"Data,Ticker,Tipo,Quantidade,Preço\\n2024-01-15,PETR4,Compra,100,35.50\\n2024-01-20,VALE3,Compra,50,68.90\\n2024-02-01,ITUB4,Compra,80,32.50\",\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/documents/import/text",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "documents",
+                                "import",
+                                "text"
+                            ]
+                        },
+                        "description": "Importa transações a partir de texto CSV"
+                    }
+                },
+                {
+                    "name": "Importar Texto Livre",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"text\": \"Comprei 100 ações de PETR4 por R$35,50 cada em 15/01/2024. Depois comprei mais 50 de VALE3 a R$68,90 no dia 20/01/2024.\",\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/documents/import/text",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "documents",
+                                "import",
+                                "text"
+                            ]
+                        },
+                        "description": "Importa transações a partir de texto livre em linguagem natural"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "💼 Portfolio",
+            "description": "Gerenciamento de portfólio e transações",
+            "item": [
+                {
+                    "name": "Portfólio",
+                    "item": [
+                        {
+                            "name": "Obter Portfólio",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio?userId={{userId}}",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "userId",
+                                            "value": "{{userId}}"
+                                        }
+                                    ]
+                                },
+                                "description": "Obtém o portfólio do usuário com preços atualizados"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ativos",
+                    "item": [
+                        {
+                            "name": "Adicionar Ação (Stock)",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"ticker\": \"PETR4\",\n    \"quantity\": 100,\n    \"price\": 35.50,\n    \"type\": 0,\n    \"name\": \"Petrobras PN\",\n    \"sector\": \"Petróleo e Gás\",\n    \"userId\": \"{{userId}}\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/assets",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "assets"
+                                    ]
+                                },
+                                "description": "Adiciona uma ação ao portfólio\n\nAssetType: 0 = Stock"
+                            }
+                        },
+                        {
+                            "name": "Adicionar FII (Reit)",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"ticker\": \"HGLG11\",\n    \"quantity\": 50,\n    \"price\": 165.00,\n    \"type\": 1,\n    \"name\": \"CSHG Logística\",\n    \"sector\": \"Logística\",\n    \"userId\": \"{{userId}}\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/assets",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "assets"
+                                    ]
+                                },
+                                "description": "Adiciona um FII ao portfólio\n\nAssetType: 1 = Reit"
+                            }
+                        },
+                        {
+                            "name": "Adicionar Renda Fixa",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"ticker\": \"CDB-INTER-2025\",\n    \"quantity\": 1,\n    \"price\": 10000.00,\n    \"type\": 2,\n    \"name\": \"CDB Inter 120% CDI\",\n    \"sector\": \"Renda Fixa\",\n    \"userId\": \"{{userId}}\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/assets",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "assets"
+                                    ]
+                                },
+                                "description": "Adiciona renda fixa ao portfólio\n\nAssetType: 2 = FixedIncome"
+                            }
+                        },
+                        {
+                            "name": "Adicionar Tesouro Direto",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"ticker\": \"TESOURO-SELIC-2029\",\n    \"quantity\": 2.5,\n    \"price\": 14500.00,\n    \"type\": 3,\n    \"name\": \"Tesouro Selic 2029\",\n    \"sector\": \"Tesouro Direto\",\n    \"userId\": \"{{userId}}\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/assets",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "assets"
+                                    ]
+                                },
+                                "description": "Adiciona Tesouro Direto ao portfólio\n\nAssetType: 3 = Treasury"
+                            }
+                        },
+                        {
+                            "name": "Adicionar Criptomoeda",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"ticker\": \"BTC\",\n    \"quantity\": 0.05,\n    \"price\": 350000.00,\n    \"type\": 4,\n    \"name\": \"Bitcoin\",\n    \"sector\": \"Crypto\",\n    \"userId\": \"{{userId}}\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/assets",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "assets"
+                                    ]
+                                },
+                                "description": "Adiciona criptomoeda ao portfólio\n\nAssetType: 4 = Crypto"
+                            }
+                        },
+                        {
+                            "name": "Adicionar ETF",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"ticker\": \"BOVA11\",\n    \"quantity\": 25,\n    \"price\": 115.00,\n    \"type\": 6,\n    \"name\": \"iShares Ibovespa\",\n    \"sector\": \"ETF\",\n    \"userId\": \"{{userId}}\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/assets",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "assets"
+                                    ]
+                                },
+                                "description": "Adiciona ETF ao portfólio\n\nAssetType: 6 = Etf"
+                            }
+                        },
+                        {
+                            "name": "Adicionar BDR",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"ticker\": \"AAPL34\",\n    \"quantity\": 10,\n    \"price\": 180.00,\n    \"type\": 7,\n    \"name\": \"Apple BDR\",\n    \"sector\": \"Tecnologia\",\n    \"userId\": \"{{userId}}\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/assets",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "assets"
+                                    ]
+                                },
+                                "description": "Adiciona BDR ao portfólio\n\nAssetType: 7 = Bdr"
+                            }
+                        },
+                        {
+                            "name": "Remover Ativo",
+                            "request": {
+                                "method": "DELETE",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/assets/:id",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "assets",
+                                        ":id"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "id",
+                                            "value": "12345678-1234-1234-1234-123456789abc",
+                                            "description": "ID do ativo (GUID)"
+                                        }
+                                    ]
+                                },
+                                "description": "Remove um ativo do portfólio"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Transações",
+                    "item": [
+                        {
+                            "name": "Registrar Compra (Buy)",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"assetId\": \"12345678-1234-1234-1234-123456789abc\",\n    \"type\": 0,\n    \"quantity\": 50,\n    \"price\": 36.00,\n    \"fees\": 5.50,\n    \"date\": \"2024-01-15T10:30:00Z\",\n    \"notes\": \"Compra adicional de PETR4\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/transactions",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "transactions"
+                                    ]
+                                },
+                                "description": "Registra uma compra\n\nTransactionType: 0 = Buy"
+                            }
+                        },
+                        {
+                            "name": "Registrar Venda (Sell)",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"assetId\": \"12345678-1234-1234-1234-123456789abc\",\n    \"type\": 1,\n    \"quantity\": 20,\n    \"price\": 38.50,\n    \"fees\": 5.50,\n    \"date\": \"2024-02-20T14:45:00Z\",\n    \"notes\": \"Venda parcial com lucro\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/transactions",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "transactions"
+                                    ]
+                                },
+                                "description": "Registra uma venda\n\nTransactionType: 1 = Sell"
+                            }
+                        },
+                        {
+                            "name": "Registrar Dividendo",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"assetId\": \"12345678-1234-1234-1234-123456789abc\",\n    \"type\": 2,\n    \"quantity\": 1,\n    \"price\": 150.00,\n    \"date\": \"2024-03-15T00:00:00Z\",\n    \"notes\": \"Dividendo trimestral\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/transactions",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "transactions"
+                                    ]
+                                },
+                                "description": "Registra recebimento de dividendo\n\nTransactionType: 2 = Dividend"
+                            }
+                        },
+                        {
+                            "name": "Registrar JCP",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"assetId\": \"12345678-1234-1234-1234-123456789abc\",\n    \"type\": 3,\n    \"quantity\": 1,\n    \"price\": 75.00,\n    \"date\": \"2024-03-20T00:00:00Z\",\n    \"notes\": \"JCP anual\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/transactions",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "transactions"
+                                    ]
+                                },
+                                "description": "Registra recebimento de JCP\n\nTransactionType: 3 = JCP"
+                            }
+                        },
+                        {
+                            "name": "Listar Transações",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/transactions?userId={{userId}}",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "transactions"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "userId",
+                                            "value": "{{userId}}"
+                                        }
+                                    ]
+                                },
+                                "description": "Lista todas as transações do usuário"
+                            }
+                        },
+                        {
+                            "name": "Listar Transações (com filtro de data)",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portfolio/transactions?userId={{userId}}&from=2024-01-01&to=2024-12-31",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portfolio",
+                                        "transactions"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "userId",
+                                            "value": "{{userId}}"
+                                        },
+                                        {
+                                            "key": "from",
+                                            "value": "2024-01-01"
+                                        },
+                                        {
+                                            "key": "to",
+                                            "value": "2024-12-31"
+                                        }
+                                    ]
+                                },
+                                "description": "Lista transações com filtro de período"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "🔧 MCP",
+            "description": "Model Context Protocol - Integração com clientes MCP",
+            "item": [
+                {
+                    "name": "Inicializar MCP",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"jsonrpc\": \"2.0\",\n    \"id\": \"1\",\n    \"method\": \"initialize\",\n    \"params\": {}\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp"
+                            ]
+                        },
+                        "description": "Inicializa conexão MCP"
+                    }
+                },
+                {
+                    "name": "Listar Ferramentas",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools"
+                            ]
+                        },
+                        "description": "Lista todas as ferramentas MCP disponíveis"
+                    }
+                },
+                {
+                    "name": "Listar Ferramentas (JSON-RPC)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"jsonrpc\": \"2.0\",\n    \"id\": \"2\",\n    \"method\": \"tools/list\",\n    \"params\": {}\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp"
+                            ]
+                        },
+                        "description": "Lista ferramentas via JSON-RPC"
+                    }
+                },
+                {
+                    "name": "Tool: get_portfolio",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/get_portfolio",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "get_portfolio"
+                            ]
+                        },
+                        "description": "Obtém o portfólio via MCP"
+                    }
+                },
+                {
+                    "name": "Tool: analyze_portfolio",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/analyze_portfolio",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "analyze_portfolio"
+                            ]
+                        },
+                        "description": "Analisa o portfólio via MCP"
+                    }
+                },
+                {
+                    "name": "Tool: get_recommendations",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"userId\": \"{{userId}}\",\n    \"assetType\": \"Stock\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/get_recommendations",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "get_recommendations"
+                            ]
+                        },
+                        "description": "Obtém recomendações de investimento"
+                    }
+                },
+                {
+                    "name": "Tool: add_transaction",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"userId\": \"{{userId}}\",\n    \"ticker\": \"MGLU3\",\n    \"type\": \"buy\",\n    \"quantity\": 100,\n    \"price\": 12.50,\n    \"assetType\": \"stock\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/add_transaction",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "add_transaction"
+                            ]
+                        },
+                        "description": "Adiciona uma transação via MCP"
+                    }
+                },
+                {
+                    "name": "Chamar Ferramenta (JSON-RPC)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"jsonrpc\": \"2.0\",\n    \"id\": \"3\",\n    \"method\": \"tools/call\",\n    \"params\": {\n        \"name\": \"get_portfolio\",\n        \"arguments\": {\n            \"userId\": \"{{userId}}\"\n        }\n    }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp"
+                            ]
+                        },
+                        "description": "Chama uma ferramenta MCP via JSON-RPC"
+                    }
+                }
+            ]
+        }
+    ]
+}
