@@ -23,7 +23,7 @@
             "description": "Agente de investimentos com IA",
             "item": [
                 {
-                    "name": "Chat Básico",
+                    "name": "1. Chat Básico (Portfolio)",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -50,7 +50,7 @@
                     }
                 },
                 {
-                    "name": "Chat com Streaming (SSE)",
+                    "name": "2. Chat com Streaming (SSE)",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -78,7 +78,7 @@
                     }
                 },
                 {
-                    "name": "Análise de Ativo",
+                    "name": "3. Agente Calculadora",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -89,7 +89,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"message\": \"Analise o ativo PETR4 para mim\",\n    \"userId\": \"{{userId}}\"\n}"
+                            "raw": "{\n    \"message\": \"Calcule o retorno de um investimento de R$ 10.000,00 que rende 100% do CDI por 2 anos, assumindo CDI de 11%\",\n    \"userId\": \"{{userId}}\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/chat",
@@ -100,11 +100,12 @@
                                 "api",
                                 "chat"
                             ]
-                        }
+                        },
+                        "description": "Teste do Agente Calculadora"
                     }
                 },
                 {
-                    "name": "Solicitar Rebalanceamento",
+                    "name": "4. Agente Mercado",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -115,7 +116,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"message\": \"Sugira um rebalanceamento para minha carteira ficar mais diversificada\",\n    \"userId\": \"{{userId}}\"\n}"
+                            "raw": "{\n    \"message\": \"Qual a cotação atual de PETR4 e qual a variação hoje?\",\n    \"userId\": \"{{userId}}\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/chat",
@@ -126,7 +127,62 @@
                                 "api",
                                 "chat"
                             ]
-                        }
+                        },
+                        "description": "Teste do Agente de Mercado"
+                    }
+                },
+                {
+                    "name": "5. Agente Alertas",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"message\": \"Crie um alerta de preço para VALE3 abaixo de R$ 60,00\",\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/chat",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "chat"
+                            ]
+                        },
+                        "description": "Teste do Agente de Alertas"
+                    }
+                },
+                {
+                    "name": "6. Agente Importação (Texto)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"message\": \"Comprei 100 ações de BBAS3 a R$ 28,50 hoje. Por favor registre.\",\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/chat",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "chat"
+                            ]
+                        },
+                        "description": "Teste do reconhecimento de importação via chat"
                     }
                 }
             ]
@@ -853,6 +909,230 @@
                             ]
                         },
                         "description": "Adiciona uma transação via MCP"
+                    }
+                },
+                {
+                    "name": "Tool: market_quote",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"ticker\": \"PETR4\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/market_quote",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "market_quote"
+                            ]
+                        },
+                        "description": "Consulta o preço atual de um ativo"
+                    }
+                },
+                {
+                    "name": "Tool: market_quotes",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"tickers\": \"PETR4,VALE3,ITUB4\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/market_quotes",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "market_quotes"
+                            ]
+                        },
+                        "description": "Consulta preços de múltiplos ativos"
+                    }
+                },
+                {
+                    "name": "Tool: calculate_return",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"buyPrice\": 30.50,\n    \"currentPrice\": 35.20\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/calculate_return",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "calculate_return"
+                            ]
+                        },
+                        "description": "Calcula o retorno percentual"
+                    }
+                },
+                {
+                    "name": "Tool: calculate_cdb",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"principal\": 10000,\n    \"cdiPercent\": 110,\n    \"days\": 365,\n    \"isTaxExempt\": false\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/calculate_cdb",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "calculate_cdb"
+                            ]
+                        },
+                        "description": "Simula rendimento de CDB"
+                    }
+                },
+                {
+                    "name": "Tool: compare_fixed_income",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"principal\": 50000,\n    \"days\": 730\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/compare_fixed_income",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "compare_fixed_income"
+                            ]
+                        },
+                        "description": "Compara opções de renda fixa"
+                    }
+                },
+                {
+                    "name": "Tool: alert_create",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"userId\": \"{{userId}}\",\n    \"ticker\": \"VALE3\",\n    \"targetPrice\": 65.00,\n    \"condition\": \"below\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/alert_create",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "alert_create"
+                            ]
+                        },
+                        "description": "Cria um alerta de preço"
+                    }
+                },
+                {
+                    "name": "Tool: alert_list",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"userId\": \"{{userId}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/alert_list",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "alert_list"
+                            ]
+                        },
+                        "description": "Lista alertas ativos"
+                    }
+                },
+                {
+                    "name": "Tool: portfolio_list",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"userId\": \"{{userId}}\",\n    \"assetType\": \"Stock\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/mcp/tools/portfolio_list",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "mcp",
+                                "tools",
+                                "portfolio_list"
+                            ]
+                        },
+                        "description": "Lista os ativos do portfólio"
                     }
                 },
                 {

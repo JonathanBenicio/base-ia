@@ -33,13 +33,16 @@ public class PortfolioPlugin
 
         // Atualizar preços
         var tickers = portfolio.Assets.Select(a => a.Ticker).ToList();
-        var quotes = await _marketDataService.GetQuotesAsync(tickers);
-        var quoteDict = quotes.ToDictionary(q => q.Ticker, q => q.Price);
-
-        foreach (var asset in portfolio.Assets)
+        if (tickers.Any())
         {
-            if (quoteDict.TryGetValue(asset.Ticker, out var price))
-                asset.CurrentPrice = price;
+            var quotes = await _marketDataService.GetQuotesAsync(tickers);
+            var quoteDict = quotes.ToDictionary(q => q.Ticker, q => q.Price);
+
+            foreach (var asset in portfolio.Assets)
+            {
+                if (quoteDict.TryGetValue(asset.Ticker, out var price))
+                    asset.CurrentPrice = price;
+            }
         }
 
         var summary = $"""
@@ -125,5 +128,47 @@ public class PortfolioPlugin
         }
 
         return result;
+    }
+
+    [KernelFunction, Description("Adiciona um ativo ou transação ao portfólio")]
+    public async Task<string> AddAsset(
+        [Description("ID do usuário")] string userId,
+        [Description("Código do ativo (ex: PETR4)")] string ticker,
+        [Description("Quantidade")] decimal quantity,
+        [Description("Preço unitário")] decimal price,
+        [Description("Tipo: Stock, Reit, FixedIncome, etc")] string assetType)
+    {
+        var portfolio = await _portfolioRepo.GetByUserIdAsync(userId);
+        if (portfolio == null) return "Portfólio não encontrado para este usuário.";
+
+        ticker = ticker.ToUpper().Trim();
+        if (!Enum.TryParse<AssetType>(assetType, true, out var type))
+            type = AssetType.Stock;
+
+        var asset = portfolio.Assets.FirstOrDefault(a => a.Ticker == ticker);
+        if (asset == null)
+        {
+            asset = new Asset
+            {
+                PortfolioId = portfolio.Id,
+                Ticker = ticker,
+                Name = ticker, // Nome temporário
+                Type = type,
+                Quantity = quantity,
+                AveragePrice = price
+            };
+            portfolio.Assets.Add(asset);
+        }
+        else
+        {
+            // Atualizar preço médio e quantidade
+            var totalOldValue = asset.Quantity * asset.AveragePrice;
+            var totalNewValue = quantity * price;
+            asset.Quantity += quantity;
+            asset.AveragePrice = (totalOldValue + totalNewValue) / asset.Quantity;
+        }
+
+        await _portfolioRepo.UpdateAsync(portfolio);
+        return $"✅ Sucesso: Adicionado {quantity} de {ticker} ao portfólio.";
     }
 }

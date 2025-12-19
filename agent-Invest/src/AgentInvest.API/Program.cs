@@ -1,5 +1,8 @@
 using AgentInvest.Application.Services;
 using AgentInvest.Application.Tools;
+using AgentInvest.Application.Agents;
+using AgentInvest.Application.Plugins;
+using AgentInvest.Application.Security;
 using AgentInvest.Domain.Interfaces;
 using AgentInvest.Infrastructure.Cache;
 using AgentInvest.Infrastructure.Data;
@@ -64,6 +67,9 @@ try
     builder.Services.AddScoped<TikaDocumentService>();
     builder.Services.AddScoped<IEmbeddingService, EmbeddingService>();
 
+    // ===== Security =====
+    builder.Services.AddScoped<ContentModerator>();
+
     // ===== Rate Limiting =====
     builder.Services.AddRateLimiter(options =>
     {
@@ -127,7 +133,12 @@ try
 
     // OllamaApiClient implementa IChatClient diretamente (OllamaSharp 5.x)
     builder.Services.AddSingleton<IChatClient>(_ => 
-        new OllamaApiClient(new Uri(ollamaEndpoint), ollamaModel));
+    {
+        var client = new OllamaApiClient(new Uri(ollamaEndpoint), ollamaModel);
+        return ChatClientBuilderChatClientExtensions.AsBuilder(client)
+            .UseFunctionInvocation()
+            .Build();
+    });
 
     // ===== Tools =====
     builder.Services.AddScoped<PortfolioTools>();
@@ -137,8 +148,20 @@ try
     builder.Services.AddScoped<ImportTools>();
     builder.Services.AddScoped<RagTools>();
 
+    // ===== Plugins (Legacy/MCP support) =====
+    builder.Services.AddScoped<AlertPlugin>();
+    builder.Services.AddScoped<CalculatorPlugin>();
+    builder.Services.AddScoped<FixedIncomePlugin>();
+    builder.Services.AddScoped<MarketDataPlugin>();
+    builder.Services.AddScoped<PortfolioPlugin>();
+    
+
     // ===== MCP Server =====
     builder.Services.AddScoped<McpServer>();
+
+    // ===== Microsoft Agent Framework =====
+    builder.Services.AddScoped<AgentFactory>();
+    builder.Services.AddScoped<AgentOrchestrator>();
 
     // ===== Agent Service =====
     builder.Services.AddScoped<InvestmentAgentService>();
@@ -158,6 +181,9 @@ try
 
     var app = builder.Build();
 
+    // ===== Request Correlation (first: adds correlation ID) =====
+    app.UseRequestCorrelation();
+
     // ===== Request Logging =====
     app.UseSerilogRequestLogging(options =>
     {
@@ -170,6 +196,12 @@ try
 
     // ===== Rate Limiter =====
     app.UseRateLimiter();
+
+    // ===== Prompt Guard (Security) =====
+    app.UsePromptGuard();
+
+    // ===== Token Counter (AI cost monitoring) =====
+    app.UseTokenCounter();
 
     // ===== Prometheus Metrics =====
     app.UseHttpMetrics(); // Métricas HTTP automáticas

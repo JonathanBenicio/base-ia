@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using AgentInvest.Domain.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -14,6 +15,11 @@ public class BrapiMarketDataService : IMarketDataService
     private readonly HttpClient _httpClient;
     private readonly ILogger<BrapiMarketDataService> _logger;
     private readonly string? _token;
+    private readonly JsonSerializerOptions _jsonOptions = new() 
+    { 
+        PropertyNameCaseInsensitive = true,
+        NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
+    };
 
     public BrapiMarketDataService(
         HttpClient httpClient,
@@ -24,6 +30,13 @@ public class BrapiMarketDataService : IMarketDataService
         _httpClient.BaseAddress = new Uri("https://brapi.dev/api/");
         _logger = logger;
         _token = configuration["Brapi:Token"];
+        
+        // Configurar Authorization header com Bearer token
+        if (!string.IsNullOrEmpty(_token))
+        {
+            _httpClient.DefaultRequestHeaders.Authorization = 
+                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _token);
+        }
     }
 
     public async Task<Quote?> GetQuoteAsync(string ticker, CancellationToken ct = default)
@@ -31,10 +44,8 @@ public class BrapiMarketDataService : IMarketDataService
         try
         {
             var url = $"quote/{ticker}";
-            if (!string.IsNullOrEmpty(_token))
-                url += $"?token={_token}";
 
-            var response = await _httpClient.GetFromJsonAsync<BrapiResponse>(url, ct);
+            var response = await _httpClient.GetFromJsonAsync<BrapiResponse>(url, _jsonOptions, ct);
             var result = response?.Results?.FirstOrDefault();
 
             if (result == null) return null;
@@ -50,7 +61,7 @@ public class BrapiMarketDataService : IMarketDataService
                 Low: result.RegularMarketDayLow,
                 PreviousClose: result.RegularMarketPreviousClose,
                 Volume: result.RegularMarketVolume,
-                UpdatedAt: DateTimeOffset.FromUnixTimeSeconds(result.RegularMarketTime).DateTime
+                UpdatedAt: ParseBrapiDate(result.RegularMarketTime)
             );
         }
         catch (Exception ex)
@@ -62,15 +73,16 @@ public class BrapiMarketDataService : IMarketDataService
 
     public async Task<IEnumerable<Quote>> GetQuotesAsync(IEnumerable<string> tickers, CancellationToken ct = default)
     {
+        if (tickers == null || !tickers.Any())
+            return Enumerable.Empty<Quote>();
+
         var tickerList = string.Join(",", tickers);
         
         try
         {
             var url = $"quote/{tickerList}";
-            if (!string.IsNullOrEmpty(_token))
-                url += $"?token={_token}";
 
-            var response = await _httpClient.GetFromJsonAsync<BrapiResponse>(url, ct);
+            var response = await _httpClient.GetFromJsonAsync<BrapiResponse>(url, _jsonOptions, ct);
             
             if (response?.Results == null)
                 return Enumerable.Empty<Quote>();
@@ -86,7 +98,7 @@ public class BrapiMarketDataService : IMarketDataService
                 Low: r.RegularMarketDayLow,
                 PreviousClose: r.RegularMarketPreviousClose,
                 Volume: r.RegularMarketVolume,
-                UpdatedAt: DateTimeOffset.FromUnixTimeSeconds(r.RegularMarketTime).DateTime
+                UpdatedAt: ParseBrapiDate(r.RegularMarketTime)
             ));
         }
         catch (Exception ex)
@@ -113,10 +125,8 @@ public class BrapiMarketDataService : IMarketDataService
             };
 
             var url = $"quote/{ticker}?range={range}&interval=1d";
-            if (!string.IsNullOrEmpty(_token))
-                url += $"&token={_token}";
 
-            var response = await _httpClient.GetFromJsonAsync<BrapiResponse>(url, ct);
+            var response = await _httpClient.GetFromJsonAsync<BrapiResponse>(url, _jsonOptions, ct);
             var result = response?.Results?.FirstOrDefault();
 
             if (result?.HistoricalDataPrice == null)
@@ -163,8 +173,19 @@ public class BrapiMarketDataService : IMarketDataService
         public decimal RegularMarketDayLow { get; set; }
         public decimal RegularMarketPreviousClose { get; set; }
         public long RegularMarketVolume { get; set; }
-        public long RegularMarketTime { get; set; }
+        public string RegularMarketTime { get; set; } = "";
         public List<BrapiHistoricalPrice>? HistoricalDataPrice { get; set; }
+    }
+
+    private static DateTime ParseBrapiDate(string dateStr)
+    {
+        if (long.TryParse(dateStr, out var unixTime))
+            return DateTimeOffset.FromUnixTimeSeconds(unixTime).DateTime;
+
+        if (DateTime.TryParse(dateStr, out var dateTime))
+            return dateTime;
+
+        return DateTime.UtcNow;
     }
 
     private class BrapiHistoricalPrice

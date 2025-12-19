@@ -10,7 +10,7 @@ services:
       - ConnectionStrings__DefaultConnection=Host=postgres;Database=agentinvest;Username=postgres;Password=postgres
       - ConnectionStrings__Redis=redis:6379
       - Ollama__BaseUrl=http://ollama:11434
-      - Ollama__Model=llama3
+      - Ollama__Model=llama3.1
       - Tika__Url=http://tika:9998
       - Brapi__Token=${BRAPI_TOKEN}
     depends_on:

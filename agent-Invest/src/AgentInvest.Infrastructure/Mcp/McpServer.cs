@@ -168,15 +168,19 @@ public class McpServer
         {
             return toolName switch
             {
-                "portfolio_get" => await ExecutePortfolioGet(arguments),
-                "market_quote" => await ExecuteMarketQuote(arguments),
-                "market_quotes" => await ExecuteMarketQuotes(arguments),
+                "portfolio_get" or "get_portfolio" => await ExecutePortfolioGet(arguments),
+                "portfolio_analyze" or "analyze_portfolio" => await ExecutePortfolioAnalyze(arguments),
+                "portfolio_list" or "list_assets" or "list_portfolio_assets" => await ExecutePortfolioListAssets(arguments),
+                "portfolio_add_asset" or "add_transaction" => await ExecutePortfolioAddAsset(arguments),
+                "market_quote" or "get_current_price" => await ExecuteMarketQuote(arguments),
+                "market_quotes" or "get_multiple_quotes" => await ExecuteMarketQuotes(arguments),
                 "calculate_return" => ExecuteCalculateReturn(arguments),
                 "calculate_cdb" => ExecuteCalculateCdb(arguments),
                 "compare_fixed_income" => ExecuteCompareFixedIncome(arguments),
-                "alert_create" => await ExecuteCreateAlert(arguments),
-                "alert_list" => await ExecuteListAlerts(arguments),
-                _ => new McpToolResult { Content = new[] { new McpContent { Type = "text", Text = $"Tool '{toolName}' not found" } } }
+                "alert_create" or "set_price_alert" => await ExecuteCreateAlert(arguments),
+                "alert_list" or "list_alerts" => await ExecuteListAlerts(arguments),
+                "get_recommendations" => CreateTextResult("Funcionalidade de recomendações será implementada em breve."),
+                _ => new McpToolResult { Content = new[] { new McpContent { Type = "text", Text = $"Tool '{toolName}' not found. Use 'tools/list' to see available tools." } } }
             };
         }
         catch (Exception ex)
@@ -196,6 +200,40 @@ public class McpServer
         var plugin = scope.ServiceProvider.GetRequiredService<PortfolioPlugin>();
         var userId = args.TryGetProperty("userId", out var u) ? u.GetString() ?? "default-user" : "default-user";
         var result = await plugin.GetPortfolioSummary(userId);
+        return CreateTextResult(result);
+    }
+
+    private async Task<McpToolResult> ExecutePortfolioAnalyze(JsonElement args)
+    {
+        using var scope = _serviceProvider.CreateScope();
+        var plugin = scope.ServiceProvider.GetRequiredService<PortfolioPlugin>();
+        var userId = args.TryGetProperty("userId", out var u) ? u.GetString() ?? "default-user" : "default-user";
+        var result = await plugin.AnalyzeDiversification(userId);
+        return CreateTextResult(result);
+    }
+
+    private async Task<McpToolResult> ExecutePortfolioListAssets(JsonElement args)
+    {
+        using var scope = _serviceProvider.CreateScope();
+        var plugin = scope.ServiceProvider.GetRequiredService<PortfolioPlugin>();
+        var userId = args.TryGetProperty("userId", out var u) ? u.GetString() ?? "default-user" : "default-user";
+        var assetType = args.TryGetProperty("assetType", out var t) ? t.GetString() : null;
+        var result = await plugin.ListAssets(userId, assetType);
+        return CreateTextResult(result);
+    }
+
+    private async Task<McpToolResult> ExecutePortfolioAddAsset(JsonElement args)
+    {
+        using var scope = _serviceProvider.CreateScope();
+        var plugin = scope.ServiceProvider.GetRequiredService<PortfolioPlugin>();
+        
+        var userId = args.TryGetProperty("userId", out var u) ? u.GetString() ?? "default-user" : "default-user";
+        var ticker = args.GetProperty("ticker").GetString()!;
+        var quantity = args.GetProperty("quantity").GetDecimal();
+        var price = args.GetProperty("price").GetDecimal();
+        var assetType = args.TryGetProperty("assetType", out var t) ? t.GetString() ?? "Stock" : "Stock";
+
+        var result = await plugin.AddAsset(userId, ticker, quantity, price, assetType);
         return CreateTextResult(result);
     }
 

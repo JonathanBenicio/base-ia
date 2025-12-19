@@ -58,6 +58,37 @@ curl -X POST "$BASE_URL/api/chat" \
     "userId": "user-123"
   }'
 
+# -----------------------------------------------------------------------------
+# Testes de Agentes Especializados (Roteamento)
+# -----------------------------------------------------------------------------
+
+# Agente Calculadora
+echo "=== Calculadora: ROI ==="
+curl -X POST "$BASE_URL/api/chat" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "Calcule o retorno de um investimento de R$ 1000 que virou R$ 1200 em 12 meses",
+    "userId": "user-123"
+  }'
+
+# Agente de Mercado
+echo "=== Mercado: Cotação ==="
+curl -X POST "$BASE_URL/api/chat" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "Qual é a cotação atual de BBAS3?",
+    "userId": "user-123"
+  }'
+
+# Agente Arquivo/Importação via Texto
+echo "=== Importação: Texto Natural ==="
+curl -X POST "$BASE_URL/api/chat" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "Comprei 10 cotas de HGLG11 a 160 reais hoje",
+    "userId": "user-123"
+  }'
+
 # =============================================================================
 # 📂 DOCUMENTS CONTROLLER (/api/documents)
 # Importação de documentos financeiros (PDF, CSV, TXT)
