@@ -24,7 +24,7 @@ public class McpServer
     /// <summary>
     /// Lista todas as ferramentas disponíveis
     /// </summary>
-    public McpToolsResponse ListTools()
+    public static McpToolsResponse ListTools()
     {
         return new McpToolsResponse
         {

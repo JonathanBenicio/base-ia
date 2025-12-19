@@ -1,16 +1,16 @@
-using Prometheus;
-using Microsoft.Extensions.Logging;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using Prometheus;
 
-namespace AgentInvest.Infrastructure.Observability;
-
-/// <summary>
-/// Métricas Prometheus para monitoramento de LLM e performance.
-/// </summary>
-public static class LlmMetrics
+namespace AgentInvest.Application.Observability
 {
+  /// <summary>
+  /// Métricas Prometheus para monitoramento de LLM e performance.
+  /// </summary>
+  public static class LlmMetrics
+  {
     // ===== Contadores =====
-    
+
     /// <summary>
     /// Total de requisições ao LLM.
     /// </summary>
@@ -19,7 +19,7 @@ public static class LlmMetrics
         "Total number of LLM requests",
         new CounterConfiguration
         {
-            LabelNames = new[] { "model", "status" }
+          LabelNames = new[] { "model", "status" }
         });
 
     /// <summary>
@@ -30,7 +30,7 @@ public static class LlmMetrics
         "Total number of tokens consumed",
         new CounterConfiguration
         {
-            LabelNames = new[] { "model", "type" } // type: prompt, completion
+          LabelNames = new[] { "model", "type" } // type: prompt, completion
         });
 
     /// <summary>
@@ -41,7 +41,7 @@ public static class LlmMetrics
         "Total number of chat requests",
         new CounterConfiguration
         {
-            LabelNames = new[] { "status" }
+          LabelNames = new[] { "status" }
         });
 
     /// <summary>
@@ -52,7 +52,7 @@ public static class LlmMetrics
         "Total number of tool calls",
         new CounterConfiguration
         {
-            LabelNames = new[] { "tool", "status" }
+          LabelNames = new[] { "tool", "status" }
         });
 
     /// <summary>
@@ -63,7 +63,7 @@ public static class LlmMetrics
         "Total number of cache operations",
         new CounterConfiguration
         {
-            LabelNames = new[] { "operation", "result" } // operation: get,set,remove; result: hit,miss,error
+          LabelNames = new[] { "operation", "result" } // operation: get,set,remove; result: hit,miss,error
         });
 
     /// <summary>
@@ -74,11 +74,11 @@ public static class LlmMetrics
         "Total number of requests blocked by security",
         new CounterConfiguration
         {
-            LabelNames = new[] { "reason" }
+          LabelNames = new[] { "reason" }
         });
 
     // ===== Histogramas =====
-    
+
     /// <summary>
     /// Latência das requisições ao LLM.
     /// </summary>
@@ -87,8 +87,8 @@ public static class LlmMetrics
         "Duration of LLM requests in seconds",
         new HistogramConfiguration
         {
-            LabelNames = new[] { "model" },
-            Buckets = new[] { 0.1, 0.5, 1, 2, 5, 10, 30, 60 }
+          LabelNames = new[] { "model" },
+          Buckets = new[] { 0.1, 0.5, 1, 2, 5, 10, 30, 60 }
         });
 
     /// <summary>
@@ -99,8 +99,8 @@ public static class LlmMetrics
         "Duration of tool calls in seconds",
         new HistogramConfiguration
         {
-            LabelNames = new[] { "tool" },
-            Buckets = new[] { 0.01, 0.05, 0.1, 0.5, 1, 5 }
+          LabelNames = new[] { "tool" },
+          Buckets = new[] { 0.01, 0.05, 0.1, 0.5, 1, 5 }
         });
 
     /// <summary>
@@ -111,12 +111,12 @@ public static class LlmMetrics
         "Duration of cache operations in seconds",
         new HistogramConfiguration
         {
-            LabelNames = new[] { "operation" },
-            Buckets = new[] { 0.001, 0.005, 0.01, 0.05, 0.1, 0.5 }
+          LabelNames = new[] { "operation" },
+          Buckets = new[] { 0.001, 0.005, 0.01, 0.05, 0.1, 0.5 }
         });
 
     // ===== Gauges =====
-    
+
     /// <summary>
     /// Conexões ativas de chat.
     /// </summary>
@@ -132,15 +132,15 @@ public static class LlmMetrics
         "Number of assets in portfolio",
         new GaugeConfiguration
         {
-            LabelNames = new[] { "portfolio_id" }
+          LabelNames = new[] { "portfolio_id" }
         });
-}
+  }
 
-/// <summary>
-/// Helper para medir duração de operações do LLM.
-/// </summary>
-public class LlmMetricsHelper : IDisposable
-{
+  /// <summary>
+  /// Helper para medir duração de operações do LLM.
+  /// </summary>
+  public class LlmMetricsHelper : IDisposable
+  {
     private readonly Stopwatch _stopwatch;
     private readonly string _model;
     private readonly Action<string, double> _onComplete;
@@ -148,45 +148,50 @@ public class LlmMetricsHelper : IDisposable
 
     private LlmMetricsHelper(string model, Action<string, double> onComplete)
     {
-        _model = model;
-        _onComplete = onComplete;
-        _stopwatch = Stopwatch.StartNew();
+      _model = model;
+      _onComplete = onComplete;
+      _stopwatch = Stopwatch.StartNew();
     }
 
     public static LlmMetricsHelper MeasureLlmRequest(string model)
     {
-        return new LlmMetricsHelper(model, (m, d) => 
-            LlmMetrics.LlmRequestDuration.WithLabels(m).Observe(d));
+      return new LlmMetricsHelper(model, static (m, d) =>
+          LlmMetrics.LlmRequestDuration.WithLabels(m).Observe(d));
     }
 
     public static LlmMetricsHelper MeasureToolCall(string tool)
     {
-        return new LlmMetricsHelper(tool, (t, d) => 
-            LlmMetrics.ToolCallDuration.WithLabels(t).Observe(d));
+      return new LlmMetricsHelper(tool, static (t, d) =>
+          LlmMetrics.ToolCallDuration.WithLabels(t).Observe(d));
     }
 
     public void RecordSuccess()
     {
-        LlmMetrics.LlmRequestsTotal.WithLabels(_model, "success").Inc();
+      LlmMetrics.LlmRequestsTotal.WithLabels(_model, "success").Inc();
     }
 
     public void RecordError()
     {
-        LlmMetrics.LlmRequestsTotal.WithLabels(_model, "error").Inc();
+      LlmMetrics.LlmRequestsTotal.WithLabels(_model, "error").Inc();
     }
 
     public void RecordTokens(int promptTokens, int completionTokens)
     {
-        LlmMetrics.LlmTokensTotal.WithLabels(_model, "prompt").Inc(promptTokens);
-        LlmMetrics.LlmTokensTotal.WithLabels(_model, "completion").Inc(completionTokens);
+      LlmMetrics.LlmTokensTotal.WithLabels(_model, "prompt").Inc(promptTokens);
+      LlmMetrics.LlmTokensTotal.WithLabels(_model, "completion").Inc(completionTokens);
     }
 
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
-        
-        _stopwatch.Stop();
-        _onComplete(_model, _stopwatch.Elapsed.TotalSeconds);
+      if (_disposed)
+      {
+        return;
+      }
+
+      _disposed = true;
+
+      _stopwatch.Stop();
+      _onComplete(_model, _stopwatch.Elapsed.TotalSeconds);
     }
+  }
 }

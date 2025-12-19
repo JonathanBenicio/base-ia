@@ -14,6 +14,9 @@ services:
       - Ollama__BaseUrl=http://ollama:11434
       - Ollama__Model=llama3.1
       - Tika__Url=http://tika:9998
+      # Observability - apontando para host.docker.internal para acessar serviços no host
+      - Observability__Seq__Url=http://host.docker.internal:5341
+      - Observability__LangFuse__BaseUrl=http://host.docker.internal:3000
     depends_on:
       postgres:
         condition: service_healthy
@@ -28,6 +31,8 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   postgres:
     image: pgvector/pgvector:pg16

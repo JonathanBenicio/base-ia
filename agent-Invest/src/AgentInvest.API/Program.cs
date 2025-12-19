@@ -159,6 +159,10 @@ try
     // ===== MCP Server =====
     builder.Services.AddScoped<McpServer>();
 
+    // ===== Observability - LangFuse =====
+    builder.Services.AddHttpClient("Langfuse");
+    builder.Services.AddScoped<AgentInvest.Application.Observability.ILangfuseService, AgentInvest.Application.Observability.LangfuseService>();
+
     // ===== Microsoft Agent Framework =====
     builder.Services.AddScoped<AgentFactory>();
     builder.Services.AddScoped<AgentOrchestrator>();

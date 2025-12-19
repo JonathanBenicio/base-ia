@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Prometheus;
 using AgentInvest.Application.Security;
+using AgentInvest.Application.Observability;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -78,6 +80,9 @@ public class PromptGuardMiddleware
                 path,
                 context.Connection.RemoteIpAddress,
                 result.Reason);
+
+            // Incrementa métrica do Prometheus
+            LlmMetrics.SecurityBlocksTotal.WithLabels(result.Reason ?? "unknown").Inc();
 
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             context.Response.ContentType = "application/json";

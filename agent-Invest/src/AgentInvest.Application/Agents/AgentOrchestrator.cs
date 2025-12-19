@@ -2,6 +2,7 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using AgentInvest.Application.Tools;
+using AgentInvest.Application.Observability;
 
 namespace AgentInvest.Application.Agents;
 
@@ -17,6 +18,8 @@ public class AgentOrchestrator
     private readonly PortfolioTools _portfolioTools;
     private readonly MarketDataTools _marketDataTools;
     private readonly AlertTools _alertTools;
+    private readonly ILangfuseService? _langfuseService;
+    private readonly string _modelName;
 
     // Cache de agentes
     private AIAgent? _portfolioAgent;
@@ -30,7 +33,8 @@ public class AgentOrchestrator
         AgentFactory agentFactory,
         PortfolioTools portfolioTools,
         MarketDataTools marketDataTools,
-        AlertTools alertTools)
+        AlertTools alertTools,
+        ILangfuseService? langfuseService = null)
     {
         _chatClient = chatClient;
         _logger = logger;
@@ -38,6 +42,8 @@ public class AgentOrchestrator
         _portfolioTools = portfolioTools;
         _marketDataTools = marketDataTools;
         _alertTools = alertTools;
+        _langfuseService = langfuseService;
+        _modelName = "llama3.1"; // TODO: Get from configuration
     }
 
     private AIAgent PortfolioAgent => _portfolioAgent ??= _agentFactory.CreatePortfolioAnalyst(_portfolioTools);
@@ -54,15 +60,88 @@ public class AgentOrchestrator
     {
         _logger.LogInformation("Orchestrator processing message: {Message}", userMessage);
 
-        // Decidir qual agente usar baseado na mensagem
-        var selectedAgent = await SelectAgentAsync(userMessage, ct);
+        // Incrementa conexões ativas e contadores
+        LlmMetrics.ActiveChatConnections.Inc();
+        LlmMetrics.ChatRequestsTotal.Inc();
 
-        _logger.LogInformation("Selected agent: {AgentName}", selectedAgent.Name);
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        using var metrics = LlmMetricsHelper.MeasureLlmRequest(_modelName);
 
-        // Executar o agente selecionado (sem thread, cria automaticamente)
-        var response = await selectedAgent.RunAsync(userMessage, cancellationToken: ct);
-        
-        return response.Text ?? "Não foi possível processar a solicitação.";
+        // Cria trace no LangFuse
+        var userId = ExtractUserId(userMessage);
+        var sessionId = Guid.NewGuid().ToString("N")[..8];
+        var traceId = _langfuseService != null
+            ? await _langfuseService.CreateTraceAsync(userId, sessionId, "chat-request")
+            : "";
+
+        try
+        {
+            // Decidir qual agente usar baseado na mensagem
+            var selectedAgent = await SelectAgentAsync(userMessage, ct);
+
+            _logger.LogInformation("Selected agent: {AgentName}", selectedAgent.Name);
+
+            // Registra evento de seleção de agente no LangFuse
+            if (_langfuseService != null)
+            {
+                await _langfuseService.RecordEventAsync(traceId, "agent-selected", new { agent = selectedAgent.Name });
+            }
+
+            // Cria span para a execução do agente
+            var spanId = _langfuseService != null
+                ? await _langfuseService.CreateSpanAsync(traceId, $"agent:{selectedAgent.Name}", new { prompt = userMessage })
+                : "";
+
+            // Executar o agente selecionado
+            var response = await selectedAgent.RunAsync(userMessage, cancellationToken: ct);
+
+            // Finaliza span
+            if (_langfuseService != null)
+            {
+                await _langfuseService.EndSpanAsync(spanId, new { response = response.Text }, "success");
+            }
+
+            // Registra sucesso
+            metrics.RecordSuccess();
+
+            // Estima tokens (aproximação: 1 token ≈ 4 caracteres)
+            var promptTokens = userMessage.Length / 4;
+            var completionTokens = (response.Text?.Length ?? 0) / 4;
+            metrics.RecordTokens(promptTokens, completionTokens);
+
+            // Registra geração no LangFuse
+            stopwatch.Stop();
+            if (_langfuseService != null)
+            {
+                await _langfuseService.RecordGenerationAsync(
+                    traceId,
+                    _modelName,
+                    userMessage,
+                    response.Text ?? "",
+                    promptTokens,
+                    completionTokens,
+                    stopwatch.Elapsed.TotalMilliseconds);
+            }
+
+            return response.Text ?? "Não foi possível processar a solicitação.";
+        }
+        catch (Exception ex)
+        {
+            metrics.RecordError();
+            _logger.LogError(ex, "Error processing message");
+
+            // Registra erro no LangFuse
+            if (_langfuseService != null)
+            {
+                await _langfuseService.RecordEventAsync(traceId, "error", new { message = ex.Message });
+            }
+
+            throw;
+        }
+        finally
+        {
+            LlmMetrics.ActiveChatConnections.Dec();
+        }
     }
 
     /// <summary>
@@ -74,17 +153,78 @@ public class AgentOrchestrator
     {
         _logger.LogInformation("Orchestrator processing stream message: {Message}", userMessage);
 
-        var selectedAgent = await SelectAgentAsync(userMessage, ct);
+        // Incrementa conexões ativas
+        LlmMetrics.ActiveChatConnections.Inc();
+        LlmMetrics.ChatRequestsTotal.Inc();
 
-        _logger.LogInformation("Selected agent: {AgentName}", selectedAgent.Name);
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        using var metrics = LlmMetricsHelper.MeasureLlmRequest(_modelName);
+        var totalChars = 0;
 
-        await foreach (var chunk in selectedAgent.RunStreamingAsync(userMessage, cancellationToken: ct))
+        // Cria trace no LangFuse
+        var userId = ExtractUserId(userMessage);
+        var sessionId = Guid.NewGuid().ToString("N")[..8];
+        var traceId = _langfuseService != null
+            ? await _langfuseService.CreateTraceAsync(userId, sessionId, "chat-stream")
+            : "";
+
+        try
         {
-            if (!string.IsNullOrEmpty(chunk.Text))
+            var selectedAgent = await SelectAgentAsync(userMessage, ct);
+
+            _logger.LogInformation("Selected agent: {AgentName}", selectedAgent.Name);
+
+            // Registra evento no LangFuse
+            if (_langfuseService != null)
             {
-                yield return chunk.Text;
+                await _langfuseService.RecordEventAsync(traceId, "agent-selected", new { agent = selectedAgent.Name });
+            }
+
+            var responseBuilder = new System.Text.StringBuilder();
+
+            await foreach (var chunk in selectedAgent.RunStreamingAsync(userMessage, cancellationToken: ct))
+            {
+                if (!string.IsNullOrEmpty(chunk.Text))
+                {
+                    totalChars += chunk.Text.Length;
+                    responseBuilder.Append(chunk.Text);
+                    yield return chunk.Text;
+                }
+            }
+
+            // Registra sucesso e tokens ao final do stream
+            metrics.RecordSuccess();
+            var promptTokens = userMessage.Length / 4;
+            var completionTokens = totalChars / 4;
+            metrics.RecordTokens(promptTokens, completionTokens);
+
+            // Registra geração no LangFuse
+            stopwatch.Stop();
+            if (_langfuseService != null)
+            {
+                await _langfuseService.RecordGenerationAsync(
+                    traceId,
+                    _modelName,
+                    userMessage,
+                    responseBuilder.ToString(),
+                    promptTokens,
+                    completionTokens,
+                    stopwatch.Elapsed.TotalMilliseconds);
             }
         }
+        finally
+        {
+            LlmMetrics.ActiveChatConnections.Dec();
+        }
+    }
+
+    /// <summary>
+    /// Extrai o userId da mensagem (formato: [Contexto: userId=xxx])
+    /// </summary>
+    private static string ExtractUserId(string message)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(message, @"userId=([^\]\s]+)");
+        return match.Success ? match.Groups[1].Value : "anonymous";
     }
 
     /// <summary>
@@ -110,6 +250,8 @@ public class AgentOrchestrator
         var messages = new List<ChatMessage>
         {
             new(ChatRole.System, routingPrompt),
+            // ChatRole.Assistant é utilizado para representar as mensagens enviadas pelo modelo, 
+            // permitindo incluir histórico de conversa ou exemplos de "few-shot"
             new(ChatRole.User, userMessage)
         };
 

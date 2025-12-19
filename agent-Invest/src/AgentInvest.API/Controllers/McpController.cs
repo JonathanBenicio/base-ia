@@ -29,7 +29,7 @@ public class McpController : ControllerBase
     [HttpGet("tools")]
     public IActionResult ListTools()
     {
-        var tools = _mcpServer.ListTools();
+        var tools = McpServer.ListTools();
         return Ok(tools);
     }
 
@@ -65,7 +65,7 @@ public class McpController : ControllerBase
             "tools/list" => Ok(new McpResponse
             {
                 Id = request.Id,
-                Result = _mcpServer.ListTools()
+                Result = McpServer.ListTools()
             }),
             
             "tools/call" => Ok(new McpResponse

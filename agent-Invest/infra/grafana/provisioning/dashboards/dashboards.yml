@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: 'AgentInvest Dashboards'
+    orgId: 1
+    folder: 'AgentInvest'
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
