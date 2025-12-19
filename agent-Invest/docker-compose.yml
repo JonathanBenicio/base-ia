@@ -5,6 +5,8 @@ services:
       dockerfile: src/AgentInvest.API/Dockerfile
     ports:
       - "5000:8080"
+    env_file:
+      - .env.local
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ConnectionStrings__DefaultConnection=Host=postgres;Database=agentinvest;Username=postgres;Password=postgres
@@ -12,7 +14,6 @@ services:
       - Ollama__BaseUrl=http://ollama:11434
       - Ollama__Model=llama3.1
       - Tika__Url=http://tika:9998
-      - Brapi__Token=${BRAPI_TOKEN}
     depends_on:
       postgres:
         condition: service_healthy
