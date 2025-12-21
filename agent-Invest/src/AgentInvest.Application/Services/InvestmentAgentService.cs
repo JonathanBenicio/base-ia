@@ -1,12 +1,8 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using AgentInvest.Application.Agents;
 
 namespace AgentInvest.Application.Services;
 
-/// <summary>
-/// Serviço principal do agente de investimentos usando Microsoft Agent Framework
-/// Orquestra agentes especializados para diferentes tarefas
-/// </summary>
 public class InvestmentAgentService
 {
     private readonly AgentOrchestrator _orchestrator;
@@ -20,39 +16,33 @@ public class InvestmentAgentService
         _logger = logger;
     }
 
-    /// <summary>
-    /// Processa uma mensagem do usuário
-    /// </summary>
-    public async Task<string> ChatAsync(string userId, string message, CancellationToken ct = default)
+    public async Task<string> ChatAsync(string userId, string message, string? sessionId = null, CancellationToken ct = default)
     {
-        _logger.LogInformation("Chat request from user {UserId}: {Message}", userId, message);
+        _logger.LogInformation("Chat request from user {0} (session: {1}): {2}", userId, sessionId ?? "new", message);
 
         try
         {
-            // Adiciona contexto do usuário à mensagem
             var contextualMessage = $"[Contexto: userId={userId}] {message}";
-            return await _orchestrator.ProcessMessageAsync(contextualMessage, ct);
+            return await _orchestrator.ProcessMessageAsync(contextualMessage, sessionId, ct);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing chat request for user {UserId}", userId);
+            _logger.LogError(ex, "Error processing chat request for user {0}", userId);
             return "Desculpe, ocorreu um erro ao processar sua solicitação. Tente novamente.";
         }
     }
 
-    /// <summary>
-    /// Processa uma mensagem com streaming
-    /// </summary>
     public async IAsyncEnumerable<string> ChatStreamAsync(
         string userId, 
         string message, 
+        string? sessionId = null,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
     {
-        _logger.LogInformation("Stream chat request from user {UserId}: {Message}", userId, message);
+        _logger.LogInformation("Stream chat request from user {0} (session: {1}): {2}", userId, sessionId ?? "new", message);
 
         var contextualMessage = $"[Contexto: userId={userId}] {message}";
 
-        await foreach (var chunk in _orchestrator.ProcessMessageStreamAsync(contextualMessage, ct))
+        await foreach (var chunk in _orchestrator.ProcessMessageStreamAsync(contextualMessage, sessionId, ct))
         {
             yield return chunk;
         }

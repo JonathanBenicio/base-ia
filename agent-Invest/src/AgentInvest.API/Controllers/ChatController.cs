@@ -30,12 +30,14 @@ public class ChatController : ControllerBase
             return BadRequest("Mensagem não pode ser vazia");
 
         var userId = request.UserId ?? "default-user";
+        var sessionId = request.SessionId ?? Guid.NewGuid().ToString("N")[..16];
         
-        _logger.LogInformation("Chat request from {UserId}: {Message}", userId, request.Message);
+        _logger.LogInformation("Chat request from {UserId} (session: {SessionId}): {Message}", 
+            userId, sessionId, request.Message);
         
-        var response = await _agentService.ChatAsync(userId, request.Message, ct);
+        var response = await _agentService.ChatAsync(userId, request.Message, sessionId, ct);
         
-        return Ok(new ChatResponse(response, DateTime.UtcNow));
+        return Ok(new ChatResponse(response, DateTime.UtcNow, sessionId));
     }
 
     /// <summary>
@@ -51,15 +53,18 @@ public class ChatController : ControllerBase
         }
 
         var userId = request.UserId ?? "default-user";
+        var sessionId = request.SessionId ?? Guid.NewGuid().ToString("N")[..16];
         
-        _logger.LogInformation("Stream chat request from {UserId}: {Message}", userId, request.Message);
+        _logger.LogInformation("Stream chat request from {UserId} (session: {SessionId}): {Message}", 
+            userId, sessionId, request.Message);
 
         Response.ContentType = "text/event-stream";
         Response.Headers["Cache-Control"] = "no-cache";
         Response.Headers["Connection"] = "keep-alive";
+        Response.Headers["X-Session-Id"] = sessionId;
 
         // ChatStreamAsync retorna IAsyncEnumerable<string> diretamente
-        await foreach (var chunk in _agentService.ChatStreamAsync(userId, request.Message, ct))
+        await foreach (var chunk in _agentService.ChatStreamAsync(userId, request.Message, sessionId, ct))
         {
             await Response.WriteAsync($"data: {chunk}\n\n", ct);
             await Response.Body.FlushAsync(ct);
@@ -69,6 +74,5 @@ public class ChatController : ControllerBase
     }
 }
 
-public record ChatRequest(string Message, string? UserId = null);
-public record ChatResponse(string Message, DateTime Timestamp);
-
+public record ChatRequest(string Message, string? UserId = null, string? SessionId = null);
+public record ChatResponse(string Message, DateTime Timestamp, string SessionId);

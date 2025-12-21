@@ -63,7 +63,7 @@ public class DocumentsController : ControllerBase
                 Liste todas as operações encontradas e importe-as.
                 """;
 
-            var response = await _agentService.ChatAsync(userId!, prompt, ct);
+            var response = await _agentService.ChatAsync(userId!, prompt, null, ct);
 
             return Ok(new ImportResponse
             {
@@ -104,7 +104,7 @@ public class DocumentsController : ControllerBase
             Liste o que foi importado.
             """;
 
-        var response = await _agentService.ChatAsync(userId, prompt, ct);
+        var response = await _agentService.ChatAsync(userId, prompt, null, ct);
 
         return Ok(new { response });
     }

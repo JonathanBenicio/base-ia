@@ -17,6 +17,7 @@ using Pgvector.EntityFrameworkCore;
 using Serilog;
 using Prometheus;
 using System.Threading.RateLimiting;
+using AgentInvest.Application.Observability;
 
 // ===== Serilog Bootstrap =====
 Log.Logger = new LoggerConfiguration()
@@ -161,7 +162,10 @@ try
 
     // ===== Observability - LangFuse =====
     builder.Services.AddHttpClient("Langfuse");
-    builder.Services.AddScoped<AgentInvest.Application.Observability.ILangfuseService, AgentInvest.Application.Observability.LangfuseService>();
+    builder.Services.AddScoped<ILangfuseService, LangfuseService>();
+
+    // ===== Chat History (Redis) =====
+    builder.Services.AddScoped<IChatHistoryService, RedisChatHistoryService>();
 
     // ===== Microsoft Agent Framework =====
     builder.Services.AddScoped<AgentFactory>();
