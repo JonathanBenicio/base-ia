@@ -180,3 +180,4 @@ public class AgentFactory
             tools: tools);
     }
 }
+// Test Append via PowerShell

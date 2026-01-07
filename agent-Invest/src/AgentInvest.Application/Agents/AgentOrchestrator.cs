@@ -18,6 +18,7 @@ namespace AgentInvest.Application.Agents
       PortfolioTools portfolioTools,
       MarketDataTools marketDataTools,
       AlertTools alertTools,
+      RagTools ragTools,
       ILangfuseService? langfuseService = null,
       IChatHistoryService? chatHistoryService = null)
   {
@@ -27,6 +28,7 @@ namespace AgentInvest.Application.Agents
     private readonly PortfolioTools _portfolioTools = portfolioTools;
     private readonly MarketDataTools _marketDataTools = marketDataTools;
     private readonly AlertTools _alertTools = alertTools;
+    private readonly RagTools _ragTools = ragTools;
     private readonly ILangfuseService? _langfuseService = langfuseService;
     private readonly IChatHistoryService? _chatHistoryService = chatHistoryService;
     private readonly string _modelName = "llama3.1";
@@ -36,11 +38,13 @@ namespace AgentInvest.Application.Agents
     private AIAgent? _calculatorAgent;
     private AIAgent? _marketDataAgent;
     private AIAgent? _alertAgent;
+    private AIAgent? _documentAgent;
 
     private AIAgent PortfolioAgent => _portfolioAgent ??= _agentFactory.CreatePortfolioAnalyst(_portfolioTools);
     private AIAgent CalculatorAgent => _calculatorAgent ??= _agentFactory.CreateCalculator();
     private AIAgent MarketDataAgent => _marketDataAgent ??= _agentFactory.CreateMarketData(_marketDataTools);
     private AIAgent AlertAgent => _alertAgent ??= _agentFactory.CreateAlertManager(_alertTools);
+    private AIAgent DocumentAgent => _documentAgent ??= _agentFactory.CreateDocumentAgent(_ragTools);
 
     /// <summary>
     /// Processa uma mensagem do usuário, roteando para o agente apropriado
@@ -300,10 +304,11 @@ namespace AgentInvest.Application.Agents
             2. **Calculator**: Para cálculos financeiros, simulações, retornos, preço médio, comparações numéricas
             3. **MarketData**: Para cotações, preços atuais, histórico de preços, comparação de ativos
             4. **AlertManager**: Para criar, listar ou remover alertas de preço
+            5. **DocumentAgent**: Para pesquisar em documentos e relatórios indexados
 
             Mensagem do usuário: "{userMessage}"
 
-            Responda APENAS com o nome do agente (PortfolioAnalyst, Calculator, MarketData ou AlertManager).
+            Responda APENAS com o nome do agente (PortfolioAnalyst, Calculator, MarketData, AlertManager ou DocumentAgent).
             """;
 
       List<ChatMessage> messages =
@@ -334,6 +339,7 @@ namespace AgentInvest.Application.Agents
           var name when name.Contains("calculator") => CalculatorAgent,
           var name when name.Contains("market") => MarketDataAgent,
           var name when name.Contains("alert") => AlertAgent,
+          var name when name.Contains("document") => DocumentAgent,
           _ => PortfolioAgent // Default para portfolio
         };
       }

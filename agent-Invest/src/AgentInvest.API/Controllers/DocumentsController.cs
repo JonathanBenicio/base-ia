@@ -108,6 +108,43 @@ public class DocumentsController : ControllerBase
 
         return Ok(new { response });
     }
+    /// <summary>
+    /// Indexa um documento para busca semântica (RAG)
+    /// </summary>
+    [HttpPost("ingest")]
+    public async Task<IActionResult> IngestDocumentForRag(
+        IFormFile file,
+        [FromServices] DocumentIngestionService ingestionService,
+        CancellationToken ct = default)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest("Arquivo não enviado");
+
+        try
+        {
+            // 1. Extrair texto usando Apache Tika
+            using var stream = file.OpenReadStream();
+            var extractedText = await _tikaService.ExtractTextAsync(stream);
+
+            if (string.IsNullOrWhiteSpace(extractedText))
+                return BadRequest("Não foi possível extrair texto do documento");
+
+            // 2. Ingerir (Chunk + Embed + Save)
+            var chunksCount = await ingestionService.IngestDocumentAsync(file.FileName, extractedText);
+
+            return Ok(new
+            {
+                message = "Documento indexado com sucesso",
+                fileName = file.FileName,
+                chunksCreated = chunksCount
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao indexar documento");
+            return StatusCode(500, new { error = "Erro ao processar documento", details = ex.Message });
+        }
+    }
 }
 
 public record ImportTextRequest(string Text, string? UserId = null);

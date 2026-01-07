@@ -173,6 +173,7 @@ try
 
     // ===== Agent Service =====
     builder.Services.AddScoped<InvestmentAgentService>();
+    builder.Services.AddScoped<DocumentIngestionService>();
 
     // ===== API =====
     builder.Services.AddControllers();
